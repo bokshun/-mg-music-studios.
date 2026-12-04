@@ -1,6 +1,6 @@
 # MG Vocal Practice Room
 
-Status: **milestone 1 of 3**. Recording and live effects only. Pitch correction and coaching are not built yet.
+Status: **milestone 2 of 3**. Recording, live effects and adjustable pitch correction. Coaching is not built yet.
 
 ## What it does
 - Opens the microphone with the browser's voice-call processing turned off (no echo cancellation, noise suppression or auto-gain), so singing is captured raw.
@@ -10,10 +10,22 @@ Status: **milestone 1 of 3**. Recording and live effects only. Pitch correction 
 - Records two takes at once: **with effects** and the **original, unprocessed** mic signal. The original is what later coaching will measure.
 - Playback of both takes in the page, and download of either as a 16-bit WAV.
 
+## Pitch correction (milestone 2)
+- Pick a **key and scale** (Major, Natural minor, Major or Minor pentatonic, Blues, Chromatic), then press **Tune** on any take. **Suggest key** listens to the take and guesses the key (Major or Natural minor only); it is a guess, so check it.
+- **Strength** (0 to 1): how much of the error is corrected. **Retune speed** (0 to 400 ms): 0 jumps to the note instantly (the hard "robot" sound); higher values glide in and keep more natural movement.
+- Tuning works on the **original (no effects)** take and produces a **new corrected copy**; the original is never changed. The corrected copy plays in the page and downloads as a 16-bit mono WAV.
+- After tuning, the room re-measures the result and shows the average distance from the nearest note before and after, plus a pitch graph (grey = sung, green = corrected).
+- How it works: pitch is detected with the YIN method, snapped to the nearest note of the key (with a small hysteresis so notes between two scale notes do not flicker), smoothed by Strength and Retune speed, then applied with time-domain PSOLA. Everything is written for this repo in plain JavaScript (`src/lib/pitchMath.js`, `pitchShift.js`, `tuneTake.js`): **no new dependencies, no paid services, no samples**.
+
 ## What it does not do (yet)
-- No pitch correction and no coaching. Both are the next milestones.
+- No coaching.
 - No conversational AI coach. That depends on which resources are already connected and has not been scoped.
 - Takes are **not saved anywhere**: no Supabase upload, no storage writes, no RLS changes. They live in the browser tab and are gone on reload. Saving takes to the private bucket needs a separate, reviewed change.
+- Corrected copies are **dry and mono**: effects (echo, reverb, EQ) are not re-applied to them yet.
+- Tuning is **not live**: it is applied to a finished take. Real-time tuning while singing is not built.
+- Voice only, one note at a time (a single voice). Chords, harmonies or music with a backing track will give wrong results.
+- Formants move with the pitch, so large corrections (more than about 2 semitones) start to sound cartoonish. Normal corrections of a few tens of cents to a semitone are fine.
+- The take is processed on the main browser thread. A 3-minute take took about 3.7 s to tune in Node and the page is unresponsive for that moment.
 - No backing track or metronome yet.
 - Latency is not measured or compensated.
 
@@ -30,15 +42,31 @@ No new dependencies were added. The room uses only standard browser APIs (Web Au
 | Reverb 3 s, mix 0.6 | tail about -43 dB one second after the tone; silent with reverb off |
 | Compression at maximum | about +1.5 dB louder than original on a steady tone (not a meaningful compression test; see below) |
 
+### Milestone 2 test results
+| Check | Result |
+| --- | --- |
+| `npm test` (49 tests: 35 from before plus 14 new for pitch maths, detection, scale snapping, correction curve, PSOLA and the whole tuning pipeline) | 49 / 49 pass |
+| Pitch detector on pure tones 110 to 660 Hz at 44.1 and 48 kHz | within 5 cents |
+| Pitch detector on a voice-like harmonic tone | no octave errors; within 8 cents per frame |
+| Silence and noise | reported as unvoiced (no false pitch) |
+| PSOLA shift of -100, -30, +30, +100 cents on a 220 Hz voice-like tone | result within 6 cents of the request; length unchanged; level within +/-1.9 dB |
+| PSOLA with zero shift | waveform correlation above 0.98 with the input |
+| Out-of-tune synthetic melody (notes 25 to 45 cents off), strength 1, instant | average distance from the notes 36 cents before, under 10 cents after; strength 0.5 lands in between; strength 0 changes nothing |
+| 3-minute synthetic take at 48 kHz, tuned in Node | about 3.7 s |
+| `npm run build` | passes (91 modules) |
+| Real Chrome (headless) with a fake microphone playing an out-of-tune melody: record, Suggest key, Tune, download | key suggested correctly (C Major); tuned in 0.3 s; 36 cents before, 11 cents after; valid 16-bit mono WAV downloaded; pitch graph drawn; only console message was one 404 for a missing static resource |
+
 ## Not verified
 - **Install and build:** Codex ran `npm install` and `npm run build` (Vite 5.4.21, 84 modules) and recorded the results in [VOCAL_ROOM_VALIDATION.md](VOCAL_ROOM_VALIDATION.md), and `package-lock.json` is now committed. I could not reproduce the build myself (registry blocked in my session), so treat it as reported by Codex. I did check that the lockfile matches `package.json` and that `npm test` still passes 21/21. The app shell, Lobby, sign-in and Supabase paths have still not been exercised at runtime.
 - Only Chrome was tested. Firefox, Safari and mobile browsers are untested; Safari records in a different format (the WAV download should still work).
 - Real singing, real headphones and real microphones were not tested. Compression was checked only for sanity on a steady tone, not on dynamic vocals. The fake microphone is a tone, not a voice.
+- **How the corrected voice sounds has not been judged by a person.** The tests use synthetic tones and a synthetic melody, not a real voice. Real voices have breath, vibrato, consonants and sliding between notes, so the settings and the PSOLA output need a listening test on your real recordings before anyone relies on them.
+- Pitch detection on real singing (low voices, whispery or noisy takes, quiet takes) is untested; the room shows the pitch graph so you can see whether it heard you correctly.
 - How the effects *sound* has not been judged by a person. Preset values are starting points and need tuning by ear.
 - Monitoring latency depends on the device and browser; USB or Bluetooth audio can add noticeable delay.
 
 ## Next
 1. Test on real hardware following the checklist in VOCAL_ROOM_VALIDATION.md; tune presets by ear.
 2. **Node 22 or newer** is required to install and build: the current `@supabase/supabase-js` and its sub-packages declare `node >=22`. Set this on the host that builds and deploys the app.
-3. Milestone 2: adjustable pitch correction (key and scale, strength, speed).
+3. Listen to Tune on real recordings and report what sounds wrong (robotic, warbly, or notes snapping to the wrong place).
 4. Milestone 3: coaching from local pitch and timing measurements of the original take.

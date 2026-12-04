@@ -52,6 +52,8 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 .fx input[type=range] { width: 100%; accent-color: var(--gold); }
 .take { display: grid; gap: .6rem; }
 .take audio { width: 100%; }
+.tuned { display: grid; gap: .5rem; border-top: 1px solid var(--line); padding-top: .6rem; }
+.trace { width: 100%; height: auto; background: var(--panel2); border-radius: 8px; color: var(--text); }
 
 /* Mixing room */
 .mixing .card { margin-top: 1rem; }

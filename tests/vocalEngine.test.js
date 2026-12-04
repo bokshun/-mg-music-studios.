@@ -120,3 +120,38 @@ test('start fails clearly when the browser lacks audio support', async () => {
   const e = new VocalEngine({ AudioContextCtor: null, mediaDevices: null, MediaRecorderCtor: null });
   await assert.rejects(() => e.start(), /cannot capture audio/);
 });
+
+import { listInputs, enumerateInputs } from '../src/lib/vocalEngine.js';
+
+test('listInputs keeps only microphones and names the unnamed ones', () => {
+  const out = listInputs([
+    { kind: 'audioinput', deviceId: 'a', label: 'USB Mic' },
+    { kind: 'audiooutput', deviceId: 'b', label: 'Speakers' },
+    { kind: 'audioinput', deviceId: 'c', label: '' },
+    { kind: 'videoinput', deviceId: 'd', label: 'Cam' },
+    { kind: 'audioinput', deviceId: '', label: 'broken' },
+  ]);
+  assert.deepEqual(out.map((d) => [d.deviceId, d.label, d.hasName]), [['a', 'USB Mic', true], ['c', 'Microphone 2', false]]);
+  assert.deepEqual(listInputs(undefined), []);
+});
+
+test('enumerateInputs survives browsers without device listing or that throw', async () => {
+  assert.deepEqual(await enumerateInputs({}), []);
+  assert.deepEqual(await enumerateInputs({ enumerateDevices: async () => { throw new Error('nope'); } }), []);
+  assert.equal((await enumerateInputs({ enumerateDevices: async () => [{ kind: 'audioinput', deviceId: 'x', label: 'M' }] })).length, 1);
+});
+
+test('a chosen mic is requested exactly; a missing one falls back to the default', async () => {
+  const seen = [];
+  const mk = (failFirst) => new VocalEngine({
+    AudioContextCtor: fakeCtx(), MediaRecorderCtor: fakeRecorder([]),
+    mediaDevices: { getUserMedia: async (c) => { seen.push(c.audio.deviceId); if (failFirst && c.audio.deviceId) { const e = new Error('gone'); e.name = 'OverconstrainedError'; throw e; } return { ...rawStream, getAudioTracks: () => [{ label: 'Test mic' }] }; } },
+  });
+  const a = mk(false); await a.start('abc');
+  assert.deepEqual(seen, [{ exact: 'abc' }]); assert.equal(a.deviceLabel, 'Test mic'); assert.equal(a.fellBack, false);
+  seen.length = 0;
+  const b = mk(true); await b.start('gone-id');
+  assert.deepEqual(seen, [{ exact: 'gone-id' }, undefined]); assert.equal(b.fellBack, true);
+  const c = new VocalEngine({ AudioContextCtor: fakeCtx(), mediaDevices: { getUserMedia: async () => { const e = new Error('denied'); e.name = 'NotAllowedError'; throw e; } } });
+  await assert.rejects(() => c.start('abc'), { name: 'NotAllowedError' });
+});

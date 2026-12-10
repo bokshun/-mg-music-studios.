@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { VocalEngine, blobToWav } from '../lib/vocalEngine.js';
+import { VocalEngine, blobToWav, enumerateInputs } from '../lib/vocalEngine.js';
 import { FX_DEFAULTS, FX_RANGES, PRESETS, formatTime } from '../lib/fxMath.js';
 import { KEYS, SCALES, TUNE_DEFAULTS, TUNE_RANGES, freqToMidi, noteName, scalePitchClasses } from '../lib/pitchMath.js';
 import { analyzeTake, tuneSamples } from '../lib/tuneTake.js';
@@ -13,6 +13,10 @@ const GROUPS = [
   { title: 'Reverb', keys: ['reverbMix', 'reverbSeconds'] },
   { title: 'Output', keys: ['outputDb'] },
 ];
+
+const MIC_KEY = 'mg-vocal-mic';
+const loadMic = () => { try { return localStorage.getItem(MIC_KEY) || ''; } catch { return ''; } };
+const saveMic = (id) => { try { localStorage.setItem(MIC_KEY, id); } catch { /* storage unavailable: just forget it */ } };
 
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -70,22 +74,44 @@ export default function VocalRoom({ onBack }) {
   const [tune, setTune] = useState(TUNE_DEFAULTS);
   const decoded = useRef(new Map()); // take id -> { samples, sampleRate, analysis }
   const supported = VocalEngine.isSupported();
+  const [inputs, setInputs] = useState([]);
+  const [micId, setMicId] = useState(loadMic);
+  const [micName, setMicName] = useState('');
+  const [silent, setSilent] = useState(false);
+  const refreshInputs = useCallback(async () => setInputs(await enumerateInputs()), []);
 
-  const turnOn = useCallback(async () => {
-    setState('starting'); setError('');
+  // Keep the mic list current, including when something is plugged in or unplugged.
+  useEffect(() => {
+    refreshInputs();
+    const md = globalThis.navigator?.mediaDevices;
+    md?.addEventListener?.('devicechange', refreshInputs);
+    return () => md?.removeEventListener?.('devicechange', refreshInputs);
+  }, [refreshInputs]);
+
+  const turnOn = useCallback(async (idOverride) => {
+    const wanted = typeof idOverride === 'string' ? idOverride : micId;
+    setState('starting'); setError(''); setSilent(false);
     try {
       const e = new VocalEngine();
-      await e.start();
+      await e.start(wanted || undefined);
       e.setSettings(fx);
       engine.current = e;
+      setMicName(e.deviceLabel);
+      if (e.fellBack) { setMicId(''); saveMic(''); setError('The microphone you picked was not found, so the default one is being used.'); }
       setState('live');
+      refreshInputs(); // names appear only once access is granted
     } catch (err) {
       setState('error');
       setError(err?.name === 'NotAllowedError' ? 'Microphone access was blocked. Allow it in the browser address bar, then try again.'
         : err?.name === 'NotFoundError' ? 'No microphone was found. Plug one in and try again.'
         : err?.message || 'Could not start the microphone.');
     }
-  }, [fx]);
+  }, [fx, micId, refreshInputs]);
+
+  const pickMic = async (id) => {
+    setMicId(id); saveMic(id);
+    if (state === 'live' && !recording) { await turnOff(); await turnOn(id); }
+  };
 
   const turnOff = useCallback(async () => {
     const e = engine.current; engine.current = null;
@@ -98,9 +124,13 @@ export default function VocalRoom({ onBack }) {
   useEffect(() => {
     if (state !== 'live') return undefined;
     let raf; let t0 = null;
+    const liveSince = performance.now(); let heard = false;
     const tick = () => {
       const e = engine.current; if (!e) return;
-      setLevel(e.getInputPeakDb());
+      const peak = e.getInputPeakDb();
+      setLevel(peak);
+      if (peak > -70) { heard = true; setSilent(false); } // anything above the noise floor counts as sound
+      else if (!heard && performance.now() - liveSince > 4000) setSilent(true);
       if (e.isRecording) { t0 ??= performance.now(); setElapsed((performance.now() - t0) / 1000); } else t0 = null;
       raf = requestAnimationFrame(tick);
     };
@@ -209,13 +239,22 @@ export default function VocalRoom({ onBack }) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <section className="card" aria-label="Microphone">
+        {inputs.length > 0 && (
+          <label className="micpick"><span>Microphone{state === 'live' && micName ? ` (using: ${micName})` : ''}</span>
+            <select value={micId} disabled={recording || state === 'starting'} onChange={(e) => pickMic(e.target.value)}>
+              <option value="">Default microphone</option>
+              {inputs.map((d) => <option key={d.deviceId} value={d.deviceId}>{d.label}</option>)}
+            </select>
+          </label>
+        )}
         {state !== 'live' ? (
           <div className="row">
             <p className="muted">Turn the microphone on to hear and record your voice with effects. <strong>Use headphones</strong> so the speakers don't feed back into the mic.</p>
-            <button className="primary" disabled={!supported || state === 'starting'} onClick={turnOn}>{state === 'starting' ? 'Starting…' : '🎤 Turn on microphone'}</button>
+            <button className="primary" disabled={!supported || state === 'starting'} onClick={() => turnOn()}>{state === 'starting' ? 'Starting…' : '🎤 Turn on microphone'}</button>
           </div>
         ) : (
           <div className="vocal-live">
+            {silent && <p className="error" role="alert">No sound is coming from this microphone. Pick a different one below, check it is plugged in and not muted, then try speaking again.</p>}
             <div className="row">
               <div className="meter" role="meter" aria-label="Mic level" aria-valuemin={-60} aria-valuemax={0} aria-valuenow={Math.round(level)}>
                 <div className={clipping ? 'meter-fill clip' : 'meter-fill'} style={{ width: `${meterPct}%` }} />

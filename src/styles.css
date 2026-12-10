@@ -65,3 +65,5 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 .mixing button.ghost.on { background: var(--gold); color: #17121f; border-color: var(--gold); }
 .mixing textarea { width: 100%; box-sizing: border-box; padding: .65rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: .95rem ui-monospace, monospace; }
 .mixing .cuts { padding-left: 1.2rem; margin: .5rem 0; }
+.micpick { display: grid; gap: .3rem; margin-bottom: .75rem; }
+.micpick select { width: 100%; }

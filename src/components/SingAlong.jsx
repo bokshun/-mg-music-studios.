@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { formatTime } from '../lib/fxMath.js';
+import { loopForLine, loopJump } from '../lib/practiceMath.js';
 import { activeLine, clearTimes, lineFill, linesToLrc, parseLyrics, spreadEvenly, stampLine } from '../lib/singAlong.js';
 
 function download(blob, name) {
@@ -27,6 +28,8 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
   const [tapAt, setTapAt] = useState(-1); // index of the line waiting to be tapped, -1 = not tapping
   const [drag, setDrag] = useState(false);
   const [note, setNote] = useState('');
+  const [loop, setLoop] = useState({ a: null, b: null, on: false }); // section loop on the practice song
+  const loopRef = useRef(loop); loopRef.current = loop;
 
   const timed = lines.length > 0 && lines.every((l) => l.start !== undefined);
   const parsed = useMemo(() => parseLyrics(raw), [raw]);
@@ -35,7 +38,16 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
   // Follow the song's clock while it plays.
   useEffect(() => {
     let raf;
-    const tick = () => { if (audio.current) setNow(audio.current.currentTime); raf = requestAnimationFrame(tick); };
+    const tick = () => {
+      const el = audio.current;
+      if (el) {
+        const lp = loopRef.current;
+        const jump = lp.on ? loopJump(el.currentTime, lp.a, lp.b) : null;
+        if (jump !== null) el.currentTime = jump;
+        setNow(el.currentTime);
+      }
+      raf = requestAnimationFrame(tick);
+    };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, []);
@@ -62,6 +74,7 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
       const a = audio.current; startedByRecord.current = false;
       if (!song || !a || !withRecord) return null;
       if (a.ended || (duration && a.currentTime >= duration - 0.2)) a.currentTime = 0;
+      if (loop.on && loop.a !== null && loop.b !== null && (a.currentTime < loop.a || a.currentTime >= loop.b)) a.currentTime = loop.a;
       const info = { name: song.name, offset: a.currentTime };
       a.play().then(() => { startedByRecord.current = true; }).catch(() => setNote('Press play on the song to start it (the browser blocked auto-start).'));
       return info;
@@ -71,7 +84,7 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
       if (a && withRecord && song) a.pause();
       startedByRecord.current = false;
     },
-  }), [song, withRecord, duration]);
+  }), [song, withRecord, duration, loop]);
 
   const idx = activeLine(lines, now);
   const lineWindow = timed ? [idx - 1, idx, idx + 1, idx + 2] : [];
@@ -93,6 +106,9 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
     setLines((l) => stampLine(l, tapAt - 1, 0).map((x, i) => (i >= tapAt - 1 ? { text: x.text } : x)));
     setTapAt(tapAt - 1);
   };
+  const setA = () => setLoop((l) => ({ ...l, a: audio.current.currentTime, b: l.b !== null && l.b <= audio.current.currentTime + 0.5 ? null : l.b }));
+  const setB = () => setLoop((l) => ({ ...l, b: audio.current.currentTime, on: l.a !== null && audio.current.currentTime - l.a >= 0.5 ? true : l.on }));
+  const loopLine = () => { const r = loopForLine(lines[Math.max(0, idx)]); if (r) { setLoop({ a: r.a, b: r.b, on: true }); audio.current.currentTime = r.a; } };
   const spread = () => { if (duration) setLines((l) => spreadEvenly(l, duration)); };
 
   return (
@@ -129,6 +145,14 @@ const SingAlong = forwardRef(function SingAlong({ recording }, ref) {
               <input type="checkbox" checked={withRecord} onChange={(e) => setWithRecord(e.target.checked)} />
               Start the song when I press Record
             </label>
+          </div>
+          <div className="row looprow" aria-label="Section loop">
+            <strong>Loop a section</strong>
+            <button className="ghost" onClick={setA}>Start here{loop.a !== null ? ` (${formatTime(loop.a)})` : ''}</button>
+            <button className="ghost" onClick={setB}>End here{loop.b !== null ? ` (${formatTime(loop.b)})` : ''}</button>
+            {timed && <button className="ghost" onClick={loopLine}>Loop this line</button>}
+            <label className="toggle"><input type="checkbox" checked={loop.on} disabled={loop.a === null || loop.b === null || loop.b - loop.a < 0.5} onChange={(e) => setLoop((l) => ({ ...l, on: e.target.checked }))} /> Loop on</label>
+            {(loop.a !== null || loop.b !== null) && <button className="ghost" onClick={() => setLoop({ a: null, b: null, on: false })}>Clear</button>}
           </div>
         </div>
       )}

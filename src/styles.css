@@ -91,3 +91,27 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .micpick { display: grid; gap: .3rem; margin-bottom: .75rem; }
 .micpick select { width: 100%; }
+
+/* Vocal Practice Room: practice tools (live note, count-in, warm-up, compare, loop) */
+.livepitch { display: grid; gap: .6rem; }
+.lp-note { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; }
+.lp-name { font-size: 3rem; line-height: 1; min-width: 5rem; }
+.lp-detail { color: var(--muted, #aaa); }
+.lp-note.good .lp-name { color: #3ecf8e; }
+.lp-note.close .lp-name { color: var(--gold); }
+.lp-note.off .lp-name { color: var(--err); }
+.lp-bar { position: relative; height: 18px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); }
+.lp-zone { position: absolute; left: 35%; width: 30%; top: 0; bottom: 0; background: rgba(62, 207, 142, .18); border-radius: 999px; }
+.lp-mid { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 2px; background: var(--text); opacity: .5; }
+.lp-dot { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: var(--gold); transition: left 80ms linear; }
+.lp-dot.good { background: #3ecf8e; } .lp-dot.off { background: var(--err); }
+.lp-scale { font-size: .75rem; }
+.countin { display: grid; gap: .6rem; position: relative; }
+.countin input[type=range] { width: 100%; accent-color: var(--gold); }
+.countnum { position: absolute; right: 1.2rem; top: .6rem; font-size: 4rem; font-weight: 800; color: var(--gold); line-height: 1; }
+.looprow { justify-content: flex-start !important; }
+.abswitch { display: flex; gap: .4rem; }
+.abswitch button.on { background: var(--gold); color: #17121f; border-color: var(--gold); }
+.compare { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.compare .row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.warmup .row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }

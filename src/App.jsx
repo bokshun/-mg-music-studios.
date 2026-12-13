@@ -7,7 +7,7 @@ import VocalRoom from './components/VocalRoom.jsx';
 import MixingRoom from './components/MixingRoom.jsx';
 import CreateRoom from './components/CreateRoom.jsx';
 
-export default function App() {
+function Studio() {
   const mock = forceMock;
   const [session, setSession] = useState(null);
   const [authError, setAuthError] = useState("");
@@ -41,5 +41,23 @@ export default function App() {
       onOpenMixing={() => setRoom('mixing')}
       onOpenCreate={() => setRoom('create')}
     />
+  );
+}
+
+// A friendly line for anyone visiting the site. It sits below every screen and does not cover any controls.
+function ImprovingNotice() {
+  return (
+    <p className="improving muted" role="note">
+      Thanks for checking out MG Music Studios. We are continuously improving it, so new features arrive often. Check back soon.
+    </p>
+  );
+}
+
+export default function App() {
+  return (
+    <>
+      <Studio />
+      <ImprovingNotice />
+    </>
   );
 }

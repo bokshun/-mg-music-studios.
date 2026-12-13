@@ -115,3 +115,7 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .compare { display: grid; gap: .6rem; margin-bottom: 1rem; }
 .compare .row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
 .warmup .row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+
+/* Mixing Room: Split a song */
+.mixing .splitsong progress { width: 100%; accent-color: var(--gold); height: .9rem; }
+.mixing .splitsong .splitprog { display: grid; gap: .5rem; margin-top: .75rem; }

@@ -119,3 +119,6 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 /* Mixing Room: Split a song */
 .mixing .splitsong progress { width: 100%; accent-color: var(--gold); height: .9rem; }
 .mixing .splitsong .splitprog { display: grid; gap: .5rem; margin-top: .75rem; }
+
+/* Visitor notice */
+.improving { text-align: center; margin: 1.5rem auto; padding: 0 1rem 1.5rem; max-width: 640px; }

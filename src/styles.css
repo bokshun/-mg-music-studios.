@@ -122,3 +122,22 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 
 /* Visitor notice */
 .improving { text-align: center; margin: 1.5rem auto; padding: 0 1rem 1.5rem; max-width: 640px; }
+
+/* Create Music */
+.create .card { margin-top: 1rem; }
+.create .row { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .5rem; }
+.create .bpm input, .create .bpm select, .create label select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
+.create .bpm input { width: 5.5rem; }
+.create .vol { min-width: 190px; flex: 1; }
+.create .vol input[type=range] { width: 100%; accent-color: var(--gold); }
+.create button.ghost.on { background: var(--gold); color: #17121f; border-color: var(--gold); }
+.create .pads { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .6rem; }
+.create .pad { padding: 1.1rem .5rem; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; font-weight: 700; }
+.create .pad:active { background: var(--gold); color: #17121f; }
+.create .steprow { display: grid; grid-template-columns: 3.6rem 1fr; align-items: center; gap: .5rem; margin-top: .4rem; }
+.create .rowlabel { font-size: .8rem; color: var(--muted); }
+.create .steps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 3px; }
+.create .step { min-width: 0; height: 2.4rem; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: var(--panel2); color: #17121f; font: inherit; font-size: .75rem; font-weight: 700; }
+.create .step.beatstart { background: #352a4d; }
+.create .step.on { background: var(--gold); border-color: var(--gold); }
+.create .step.now { outline: 2px solid #fff; outline-offset: 1px; }

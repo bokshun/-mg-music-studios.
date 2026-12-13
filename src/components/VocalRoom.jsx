@@ -4,6 +4,11 @@ import { FX_DEFAULTS, FX_RANGES, PRESETS, formatTime } from '../lib/fxMath.js';
 import { KEYS, SCALES, TUNE_DEFAULTS, TUNE_RANGES, freqToMidi, noteName, scalePitchClasses } from '../lib/pitchMath.js';
 import { analyzeTake, tuneSamples } from '../lib/tuneTake.js';
 import { decodeBlobMono, samplesToWavBlob } from '../lib/tuneAudio.js';
+import SingAlong from './SingAlong.jsx';
+import LivePitch from './LivePitch.jsx';
+import CountIn from './CountIn.jsx';
+import WarmUp from './WarmUp.jsx';
+import TakeCompare from './TakeCompare.jsx';
 
 const GROUPS = [
   { title: 'Input', keys: ['inputGainDb', 'lowCutHz'] },
@@ -73,6 +78,12 @@ export default function VocalRoom({ onBack }) {
   takesRef.current = takes;
   const [tune, setTune] = useState(TUNE_DEFAULTS);
   const decoded = useRef(new Map()); // take id -> { samples, sampleRate, analysis }
+  const singRef = useRef(null); // the Sing along card: starts and stops the practice song with Record
+  const singInfo = useRef(null);
+  const countRef = useRef(null); // count-in and click
+  const [counting, setCounting] = useState(false);
+  const [warmTarget, setWarmTarget] = useState(null); // note the warm-up is playing, used as the Live note target
+  const getEngine = useCallback(() => engine.current, []);
   const supported = VocalEngine.isSupported();
   const [inputs, setInputs] = useState([]);
   const [micId, setMicId] = useState(loadMic);
@@ -114,6 +125,7 @@ export default function VocalRoom({ onBack }) {
   };
 
   const turnOff = useCallback(async () => {
+    countRef.current?.cancel(); countRef.current?.stopClick();
     const e = engine.current; engine.current = null;
     setMonitor(false); setRecording(false); setLevel(-120);
     if (e) { try { await e.stop(); } catch { /* already closed */ } }
@@ -157,16 +169,25 @@ export default function VocalRoom({ onBack }) {
   };
   const toggleMonitor = (on) => { setMonitor(on); engine.current?.setMonitoring(on); };
 
-  const startRec = () => {
-    try { setElapsed(0); engine.current.startRecording(); setRecording(true); }
+  const startRec = async () => {
+    if (countRef.current?.enabled()) {
+      setCounting(true);
+      const ok = await countRef.current.run();
+      setCounting(false);
+      if (!ok || !engine.current) return;
+    }
+    try { setElapsed(0); engine.current.startRecording(); setRecording(true); singInfo.current = singRef.current?.beforeRecord() ?? null; countRef.current?.startClick(); }
     catch (err) { setError(err.message || 'Could not start recording.'); }
   };
   const stopRec = async () => {
     setRecording(false);
+    countRef.current?.stopClick();
+    singRef.current?.afterRecord();
+    const song = singInfo.current; singInfo.current = null;
     try {
       const take = await engine.current.stopRecording();
       if (take) {
-        setTakes((list) => [{ ...take, id: crypto.randomUUID(), name: `Take ${list.length + 1}`,
+        setTakes((list) => [{ ...take, song, id: crypto.randomUUID(), name: `Take ${list.length + 1}`,
           wetUrl: URL.createObjectURL(take.wetBlob), dryUrl: URL.createObjectURL(take.dryBlob) }, ...list]);
       }
     } catch (err) { setError(err.message || 'Recording failed.'); }
@@ -267,13 +288,17 @@ export default function VocalRoom({ onBack }) {
             </label>
             <div className="row">
               {!recording
-                ? <button className="primary" onClick={startRec}>● Record</button>
+                ? <button className="primary" disabled={counting} onClick={startRec}>{counting ? 'Counting in…' : '● Record'}</button>
                 : <button className="primary rec" onClick={stopRec}>■ Stop ({formatTime(elapsed)})</button>}
               <button className="ghost" disabled={recording} onClick={turnOff}>Turn off microphone</button>
             </div>
           </div>
         )}
       </section>
+
+      {state === 'live' && <LivePitch getEngine={getEngine} tune={tune} targetMidi={warmTarget} />}
+      <CountIn ref={countRef} />
+      <SingAlong ref={singRef} recording={recording} />
 
       <section className="card fx" aria-label="Effects">
         <div className="row">
@@ -329,14 +354,18 @@ export default function VocalRoom({ onBack }) {
         <p className="muted">Gentle and natural: strength 0.6 to 0.8 with retune speed 80 to 200 ms. Hard "robot" effect: strength 1 with retune speed 0. Corrected copies are dry (no echo or reverb yet) and mono.</p>
       </section>
 
+      <WarmUp tune={tune} onTarget={setWarmTarget} />
+
       <section aria-label="Takes">
         <h3>Takes</h3>
         <p className="muted">Takes stay in this browser tab only. They are not uploaded and disappear when you close or reload the page, so download the ones you want to keep.</p>
         {takes.length === 0 && <p className="muted">No takes yet. Turn on the microphone and press Record.</p>}
+        <TakeCompare takes={takes} />
         <ul className="tracks">
           {takes.map((t) => (
             <li key={t.id} className="card take">
               <div className="row"><strong>{t.name}</strong><span className="muted">{formatTime(t.seconds)} · {new Date(t.createdAt).toLocaleTimeString()}</span></div>
+              {t.song && <p className="muted">Sung along to {t.song.name}{t.song.offset > 0.5 ? ` (from ${formatTime(t.song.offset)})` : ''}</p>}
               <label>With effects<audio controls src={t.wetUrl} /></label>
               <label>Original (no effects)<audio controls src={t.dryUrl} /></label>
               <div className="row">

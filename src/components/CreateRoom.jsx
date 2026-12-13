@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BeatEngine, renderLoop } from '../lib/beatEngine.js';
 import {
   STEPS, BPM_LIMITS, DRUM_ROWS, KEYS, MINOR_SCALE, TRACK_LIMITS,
-  clampBpm, emptyBeat, dancehallStarter, toggleDrum, setNote, countNotes, degreeFrequency,
+  clampBpm, emptyBeat, dancehallStarter, STARTERS, toggleDrum, setNote, countNotes, degreeFrequency,
 } from '../lib/beatMath.js';
 import { encodeWav } from '../lib/fxMath.js';
 
@@ -114,7 +114,9 @@ export default function CreateRoom({ onBack }) {
           </label>
         </div>
         <div className="row">
-          <button className="ghost" onClick={() => setBeat(dancehallStarter())}>Dancehall starter</button>
+          {STARTERS.map((s) => (
+            <button key={s.id} className="ghost" onClick={() => { setBeat(s.make()); setBpm(s.bpm); }}>{s.label} starter</button>
+          ))}
           <button className="ghost" onClick={() => setBeat(emptyBeat())}>Clear all</button>
           <button className="ghost" onClick={saveWav} disabled={!!busy || empty}>Save beat as WAV</button>
         </div>

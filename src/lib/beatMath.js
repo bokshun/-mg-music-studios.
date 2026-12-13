@@ -100,3 +100,44 @@ export function countNotes(beat) {
 }
 
 export const TRACK_LIMITS = { volumeDb: { min: -24, max: 6 } };
+
+// Starter beats: three ready-made samples to begin from. Everything in them can be changed.
+export function chaChaStarter() {
+  const b = emptyBeat();
+  for (let i = 0; i < STEPS; i += 2) b.drums.hat[i] = true;
+  b.drums.kick[0] = true; b.drums.kick[8] = true;
+  b.drums.snare[4] = true; b.drums.snare[12] = true;
+  b.drums.clap[12] = true; b.drums.clap[14] = true; b.drums.clap[15] = true; // cha-cha-cha
+  b.bass[0] = 0; b.bass[4] = 4; b.bass[8] = 0; b.bass[12] = 3;
+  b.keys[2] = 2; b.keys[6] = 2; b.keys[10] = 2; b.keys[14] = 4;
+  return b;
+}
+
+export function rapStarter() {
+  const b = emptyBeat();
+  for (let i = 0; i < STEPS; i += 2) b.drums.hat[i] = true;
+  b.drums.hat[15] = true;
+  b.drums.kick[0] = true; b.drums.kick[6] = true; b.drums.kick[10] = true;
+  b.drums.snare[4] = true; b.drums.snare[12] = true;
+  b.bass[0] = 0; b.bass[6] = 0; b.bass[10] = 3;
+  b.keys[0] = 4; b.keys[8] = 2;
+  return b;
+}
+
+export function islandStarter() {
+  const b = emptyBeat();
+  for (let i = 2; i < STEPS; i += 4) b.drums.hat[i] = true;
+  b.drums.kick[0] = true; b.drums.kick[8] = true;
+  b.drums.snare[12] = true;
+  b.drums.clap[4] = true;
+  b.bass[0] = 0; b.bass[8] = 4;
+  b.keys[2] = 2; b.keys[6] = 4; b.keys[10] = 2; b.keys[14] = 4; // ukulele-style strum
+  return b;
+}
+
+export const STARTERS = [
+  { id: 'chacha', label: 'Cha-cha', bpm: 120, make: chaChaStarter },
+  { id: 'rap', label: 'Rap', bpm: 90, make: rapStarter },
+  { id: 'island', label: 'Island', bpm: 100, make: islandStarter },
+  { id: 'dancehall', label: 'Dancehall', bpm: 96, make: dancehallStarter },
+];

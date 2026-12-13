@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  STEPS, BPM_LIMITS, clampBpm, stepSeconds, loopSeconds, emptyBeat, dancehallStarter,
+  STEPS, BPM_LIMITS, clampBpm, stepSeconds, loopSeconds, emptyBeat, dancehallStarter, STARTERS,
   toggleDrum, setNote, degreeFrequency, eventsAt, countNotes,
 } from '../src/lib/beatMath.js';
 
@@ -68,4 +68,14 @@ test('a beat is plain data: it survives JSON and carries a format number for fut
   assert.equal(b.format, 1);
   assert.deepEqual(JSON.parse(JSON.stringify(b)), b);
   assert.equal(toggleDrum(b, 'kick', 0).format, 1);
+});
+
+test('every starter beat has sound and a legal tempo', () => {
+  assert.equal(STARTERS.length, 4);
+  for (const s of STARTERS) {
+    const b = s.make();
+    assert.ok(countNotes(b) > 0 || b.drums.kick.some(Boolean), s.id);
+    assert.equal(clampBpm(s.bpm), s.bpm, s.id);
+    assert.equal(b.format, 1);
+  }
 });

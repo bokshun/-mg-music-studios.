@@ -4,6 +4,7 @@ import { FX_DEFAULTS, FX_RANGES, PRESETS, formatTime } from '../lib/fxMath.js';
 import { KEYS, SCALES, TUNE_DEFAULTS, TUNE_RANGES, freqToMidi, noteName, scalePitchClasses } from '../lib/pitchMath.js';
 import { analyzeTake, tuneSamples } from '../lib/tuneTake.js';
 import { decodeBlobMono, samplesToWavBlob } from '../lib/tuneAudio.js';
+import SingAlong from './SingAlong.jsx';
 
 const GROUPS = [
   { title: 'Input', keys: ['inputGainDb', 'lowCutHz'] },
@@ -73,6 +74,8 @@ export default function VocalRoom({ onBack }) {
   takesRef.current = takes;
   const [tune, setTune] = useState(TUNE_DEFAULTS);
   const decoded = useRef(new Map()); // take id -> { samples, sampleRate, analysis }
+  const singRef = useRef(null); // the Sing along card: starts and stops the practice song with Record
+  const singInfo = useRef(null);
   const supported = VocalEngine.isSupported();
   const [inputs, setInputs] = useState([]);
   const [micId, setMicId] = useState(loadMic);
@@ -158,15 +161,17 @@ export default function VocalRoom({ onBack }) {
   const toggleMonitor = (on) => { setMonitor(on); engine.current?.setMonitoring(on); };
 
   const startRec = () => {
-    try { setElapsed(0); engine.current.startRecording(); setRecording(true); }
+    try { setElapsed(0); engine.current.startRecording(); setRecording(true); singInfo.current = singRef.current?.beforeRecord() ?? null; }
     catch (err) { setError(err.message || 'Could not start recording.'); }
   };
   const stopRec = async () => {
     setRecording(false);
+    singRef.current?.afterRecord();
+    const song = singInfo.current; singInfo.current = null;
     try {
       const take = await engine.current.stopRecording();
       if (take) {
-        setTakes((list) => [{ ...take, id: crypto.randomUUID(), name: `Take ${list.length + 1}`,
+        setTakes((list) => [{ ...take, song, id: crypto.randomUUID(), name: `Take ${list.length + 1}`,
           wetUrl: URL.createObjectURL(take.wetBlob), dryUrl: URL.createObjectURL(take.dryBlob) }, ...list]);
       }
     } catch (err) { setError(err.message || 'Recording failed.'); }
@@ -275,6 +280,8 @@ export default function VocalRoom({ onBack }) {
         )}
       </section>
 
+      <SingAlong ref={singRef} recording={recording} />
+
       <section className="card fx" aria-label="Effects">
         <div className="row">
           <h2>Effects</h2>
@@ -337,6 +344,7 @@ export default function VocalRoom({ onBack }) {
           {takes.map((t) => (
             <li key={t.id} className="card take">
               <div className="row"><strong>{t.name}</strong><span className="muted">{formatTime(t.seconds)} · {new Date(t.createdAt).toLocaleTimeString()}</span></div>
+              {t.song && <p className="muted">Sung along to {t.song.name}{t.song.offset > 0.5 ? ` (from ${formatTime(t.song.offset)})` : ''}</p>}
               <label>With effects<audio controls src={t.wetUrl} /></label>
               <label>Original (no effects)<audio controls src={t.dryUrl} /></label>
               <div className="row">

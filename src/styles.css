@@ -65,5 +65,29 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 .mixing button.ghost.on { background: var(--gold); color: #17121f; border-color: var(--gold); }
 .mixing textarea { width: 100%; box-sizing: border-box; padding: .65rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: .95rem ui-monospace, monospace; }
 .mixing .cuts { padding-left: 1.2rem; margin: .5rem 0; }
+
+/* Vocal Practice Room: sing along (lyrics guide) */
+.sing { display: grid; gap: .8rem; }
+.sing .drop { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; padding: 1rem; border: 2px dashed var(--line); border-radius: 12px; background: var(--panel2); }
+.sing .drop.over { border-color: var(--gold); }
+.sing .filebtn { cursor: pointer; display: inline-block; }
+.sing-player { display: grid; gap: .6rem; }
+.sing-player audio { width: 100%; }
+.sing-vol { flex: 1; min-width: 200px; display: grid; gap: .25rem; }
+.sing-vol input[type=range] { width: 100%; accent-color: var(--gold); }
+.sing-lyrics summary { cursor: pointer; color: var(--gold); }
+.sing-lyrics textarea { width: 100%; box-sizing: border-box; margin: .5rem 0; padding: .65rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: .95rem ui-monospace, monospace; }
+.guide { display: grid; gap: .35rem; text-align: center; padding: 1.2rem .8rem; border-radius: 12px; background: var(--panel2); border: 1px solid var(--line); min-height: 9rem; align-content: center; }
+.guide.rec { border-color: var(--err); }
+.guide-line { margin: 0; font-size: 1.05rem; opacity: .85; }
+.guide-line.past { opacity: .35; }
+.guide-line.next { opacity: .6; }
+.guide-line.plain { opacity: .9; text-align: left; font-size: .95rem; }
+.guide-line.now { font-size: clamp(1.5rem, 5vw, 2.3rem); font-weight: 700; opacity: 1; line-height: 1.25; background-clip: text; -webkit-background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; }
+.guide-wait { margin: 0; font-size: 1.2rem; color: var(--gold); }
+.guide-time { margin: 0; font-size: .8rem; }
+.tap { display: grid; gap: .5rem; padding: .8rem; border: 1px solid var(--gold); border-radius: 12px; }
+.tap p { margin: 0; }
+button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .micpick { display: grid; gap: .3rem; margin-bottom: .75rem; }
 .micpick select { width: 100%; }

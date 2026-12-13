@@ -17,6 +17,23 @@ Status: **milestone 2 of 3**. Recording, live effects and adjustable pitch corre
 - After tuning, the room re-measures the result and shows the average distance from the nearest note before and after, plus a pitch graph (grey = sung, green = corrected).
 - How it works: pitch is detected with the YIN method, snapped to the nearest note of the key (with a small hysteresis so notes between two scale notes do not flicker), smoothed by Strength and Retune speed, then applied with time-domain PSOLA. Everything is written for this repo in plain JavaScript (`src/lib/pitchMath.js`, `pitchShift.js`, `tuneTake.js`): **no new dependencies, no paid services, no samples**.
 
+## Sing along (milestone 2b)
+- A **Sing along** card sits between the microphone and the effects. **Drop your song here** (or Choose a song): any MP3, WAV, M4A, OGG or FLAC. It stays on the device; nothing is uploaded.
+- The song plays through the page's own audio player in your headphones. It is **not** routed through the microphone chain, so it is never mixed into a take and **no effect, tone, dynamics or pitch setting was changed** by this feature. (If you sing on speakers instead of headphones, the song will bleed into the mic; use headphones.)
+- **Start the song when I press Record** (on by default): the song starts with Record and stops with Stop. Each take notes which song it was sung to.
+- **Lyrics guide**: paste words, or load a file. The current line is big, the previous and next lines are dim, and the line fills in gold word by word as the song plays, the same style as the video generator. Accepted lyrics: plain lines, `.lrc` (`[mm:ss.xx] words`), or the generator's `lyrics.json`.
+- Plain words have no timing. Press **Tap to time the lyrics**, play the song and tap as each line starts, then **Save timings (.lrc)** to reuse them. **Spread evenly (rough)** is a quick approximation only.
+- Code: `src/components/SingAlong.jsx`, `src/lib/singAlong.js`; 9 new tests in `tests/singAlong.test.js`.
+
+### Sing along: how it was tested
+| Check | Result |
+| --- | --- |
+| `npm test` | 58 / 58 pass (49 before plus 9 new for lyric parsing, line lookup, gold fill, tap timing, LRC round trip) |
+| `npm run build` | passes (93 modules) |
+| Real Chrome (headless, phone-width) with a fake microphone: load a song, paste timed lyrics, turn on mic, Record, Stop | song started with Record and stopped with Stop; lyric line filled in gold while playing; take recorded and labelled with the song; only console messages were 404s for static resources |
+
+Not verified: Safari and Firefox, real headphones, a real full-length song, large lyric files, and how Tap to time feels on a phone. Takes still hold only the voice, not the song, and the song's own timing is not compensated for microphone latency.
+
 ## What it does not do (yet)
 - No coaching.
 - No conversational AI coach. That depends on which resources are already connected and has not been scoped.
@@ -26,7 +43,7 @@ Status: **milestone 2 of 3**. Recording, live effects and adjustable pitch corre
 - Voice only, one note at a time (a single voice). Chords, harmonies or music with a backing track will give wrong results.
 - Formants move with the pitch, so large corrections (more than about 2 semitones) start to sound cartoonish. Normal corrections of a few tens of cents to a semitone are fine.
 - The take is processed on the main browser thread. A 3-minute take took about 3.7 s to tune in Node and the page is unresponsive for that moment.
-- No backing track or metronome yet.
+- No metronome yet. A practice song can be played along with (see Sing along), but it is not recorded into the take.
 - Latency is not measured or compensated.
 
 ## Licensing and cost

@@ -17,6 +17,42 @@ Status: **milestone 2 of 3**. Recording, live effects and adjustable pitch corre
 - After tuning, the room re-measures the result and shows the average distance from the nearest note before and after, plus a pitch graph (grey = sung, green = corrected).
 - How it works: pitch is detected with the YIN method, snapped to the nearest note of the key (with a small hysteresis so notes between two scale notes do not flicker), smoothed by Strength and Retune speed, then applied with time-domain PSOLA. Everything is written for this repo in plain JavaScript (`src/lib/pitchMath.js`, `pitchShift.js`, `tuneTake.js`): **no new dependencies, no paid services, no samples**.
 
+## Sing along (milestone 2b)
+- A **Sing along** card sits between the microphone and the effects. **Drop your song here** (or Choose a song): any MP3, WAV, M4A, OGG or FLAC. It stays on the device; nothing is uploaded.
+- The song plays through the page's own audio player in your headphones. It is **not** routed through the microphone chain, so it is never mixed into a take and **no effect, tone, dynamics or pitch setting was changed** by this feature. (If you sing on speakers instead of headphones, the song will bleed into the mic; use headphones.)
+- **Start the song when I press Record** (on by default): the song starts with Record and stops with Stop. Each take notes which song it was sung to.
+- **Lyrics guide**: paste words, or load a file. The current line is big, the previous and next lines are dim, and the line fills in gold word by word as the song plays, the same style as the video generator. Accepted lyrics: plain lines, `.lrc` (`[mm:ss.xx] words`), or the generator's `lyrics.json`.
+- Plain words have no timing. Press **Tap to time the lyrics**, play the song and tap as each line starts, then **Save timings (.lrc)** to reuse them. **Spread evenly (rough)** is a quick approximation only.
+- Code: `src/components/SingAlong.jsx`, `src/lib/singAlong.js`; 9 new tests in `tests/singAlong.test.js`.
+
+### Sing along: how it was tested
+| Check | Result |
+| --- | --- |
+| `npm test` | 58 / 58 pass (49 before plus 9 new for lyric parsing, line lookup, gold fill, tap timing, LRC round trip) |
+| `npm run build` | passes (93 modules) |
+| Real Chrome (headless, phone-width) with a fake microphone: load a song, paste timed lyrics, turn on mic, Record, Stop | song started with Record and stopped with Stop; lyric line filled in gold while playing; take recorded and labelled with the song; only console messages were 404s for static resources |
+
+Not verified: Safari and Firefox, real headphones, a real full-length song, large lyric files, and how Tap to time feels on a phone. Takes still hold only the voice, not the song, and the song's own timing is not compensated for microphone latency.
+
+## Practice tools (milestone 2c)
+Five additions, all additive. None of them changes the effects, tone, dynamics or pitch-correction code or settings, and none of their sound goes into a recorded take.
+- **Live note** (shows while the mic is on): the note you are singing, how many cents sharp or flat, and a bar with an in-tune zone. The target is the note the Warm-up is playing, otherwise the nearest note of the key chosen under Pitch correction. It reads the mic analyser with the same YIN detector as pitch correction (`src/lib/livePitch.js`), about 20 readings a second.
+- **Count-in and click**: off by default. Pick tempo (50 to 180 BPM) and 1 to 8 beats; pressing Record plays the count (big numbers on screen) and recording starts on the beat. Optional click while recording. Turning the mic off during the count cancels it.
+- **Loop a section** (in Sing along): Start here / End here on the practice song, or Loop this line when the lyrics are timed. Record starts from the loop start.
+- **Compare two takes** (in Takes, once there are two): one play button and one position; A and B switch between takes at the same spot. Version: with effects, original, or tuned.
+- **Warm-up**: key, scale, starting note, 1 or 2 octaves and speed; Play scale sings it up and back down as a reference tone, or Hold the starting note. The Live note card then shows how close you are.
+- Click and tones play through a **separate** audio context (`src/lib/tonePlayer.js`), so they cannot enter the microphone chain. Use headphones: on speakers they will bleed into the mic and confuse the Live note.
+- Code: `src/components/LivePitch.jsx`, `CountIn.jsx`, `WarmUp.jsx`, `TakeCompare.jsx`, `src/lib/practiceMath.js`, `livePitch.js`, `tonePlayer.js`; loop controls added to `SingAlong.jsx`; 9 new tests in `tests/practiceMath.test.js`.
+
+### Practice tools: how they were tested
+| Check | Result |
+| --- | --- |
+| `npm test` | 70 / 70 pass (61 before plus 9: live note and cents, scale sequences, beat times, loop jumps, live detector on 220/330/440 Hz at 44.1 and 48 kHz within 10 cents, silence and noise read as no pitch, smoother) |
+| `npm run build` | passes |
+| Real Chrome (headless, phone width), fake mic playing a steady E4 | Live note read E4, 0 cents; count-in of 3 beats at 180 BPM started recording after 1.26 s with 1, 2, 3 shown; turning the mic off mid-count cancelled it with no take made; Compare played A, switched to B at the same position (A paused, B playing); a 2.0 to 4.0 s loop kept the song between 2.1 and 3.9 s for 7 s; Warm-up set the Live note target to the scale note and cleared it on Stop; no console errors beyond static-resource 404s |
+
+Not verified: Safari and Firefox; real headphones (the click and tones are only audible there); a real singing voice on the Live note (tested with a steady synthetic note only; vibrato, low voices and breathy notes are untested); whether the click is audible and in time on real hardware; Compare on takes of very different lengths.
+
 ## What it does not do (yet)
 - No coaching.
 - No conversational AI coach. That depends on which resources are already connected and has not been scoped.
@@ -26,7 +62,7 @@ Status: **milestone 2 of 3**. Recording, live effects and adjustable pitch corre
 - Voice only, one note at a time (a single voice). Chords, harmonies or music with a backing track will give wrong results.
 - Formants move with the pitch, so large corrections (more than about 2 semitones) start to sound cartoonish. Normal corrections of a few tens of cents to a semitone are fine.
 - The take is processed on the main browser thread. A 3-minute take took about 3.7 s to tune in Node and the page is unresponsive for that moment.
-- No backing track or metronome yet.
+- The practice song, count-in click and warm-up tones are played alongside the take but are not recorded into it.
 - Latency is not measured or compensated.
 
 ## Licensing and cost

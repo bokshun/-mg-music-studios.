@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MixEngine } from '../lib/mixEngine.js';
 import { TRACK_LIMITS, makeTrack, mixdown, normalizeCutList, parseCutListText, formatClock } from '../lib/mixMath.js';
 import { encodeWav } from '../lib/fxMath.js';
+import SplitSong from './SplitSong.jsx';
 
 function download(blob, name) {
   const url = URL.createObjectURL(blob);
@@ -96,6 +97,20 @@ export default function MixingRoom({ onBack }) {
     setDuration(e.duration);
   }
 
+  // Tracks made by the Split a song card (music and voice), added as ordinary tracks.
+  function addStemTracks(list) {
+    const e = getEngine();
+    const made = list.map(({ name, left, right }) => {
+      const buffer = e.ctx.createBuffer(2, left.length, 44100);
+      buffer.copyToChannel(left, 0); buffer.copyToChannel(right, 1);
+      const t = makeTrack(name);
+      e.setAudio(t.id, buffer);
+      return t;
+    });
+    setTracks((prev) => [...prev, ...made]);
+    setDuration(e.duration);
+  }
+
   function update(id, patch) { setTracks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t))); }
   function remove(id) {
     engine.current?.removeAudio(id);
@@ -152,6 +167,8 @@ export default function MixingRoom({ onBack }) {
         {busy && <p className="muted" role="status">{busy}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
+
+      <SplitSong decode={(f) => getEngine().decode(f)} onAdd={addStemTracks} />
 
       {tracks.length > 0 && (
         <>

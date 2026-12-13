@@ -67,3 +67,7 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 .mixing .cuts { padding-left: 1.2rem; margin: .5rem 0; }
 .micpick { display: grid; gap: .3rem; margin-bottom: .75rem; }
 .micpick select { width: 100%; }
+
+/* Mixing Room: Split a song */
+.mixing .splitsong progress { width: 100%; accent-color: var(--gold); height: .9rem; }
+.mixing .splitsong .splitprog { display: grid; gap: .5rem; margin-top: .75rem; }

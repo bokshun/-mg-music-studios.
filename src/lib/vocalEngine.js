@@ -13,6 +13,22 @@ import { FX_DEFAULTS, encodeWav, normalizeSettings, compressorParams, makeImpuls
 
 const SMOOTH = 0.02; // seconds of smoothing on parameter changes, to avoid clicks
 
+// Turn the browser's device list into a clean list of microphones for a picker.
+// Names are blank until the person has allowed the mic once, so give those a readable placeholder.
+export function listInputs(devices = []) {
+  const inputs = devices.filter((d) => d && d.kind === 'audioinput' && d.deviceId);
+  return inputs.map((d, i) => ({
+    deviceId: d.deviceId,
+    label: (d.label || '').trim() || `Microphone ${i + 1}`,
+    hasName: Boolean((d.label || '').trim()),
+  }));
+}
+
+export async function enumerateInputs(mediaDevices = globalThis.navigator?.mediaDevices) {
+  if (!mediaDevices?.enumerateDevices) return [];
+  try { return listInputs(await mediaDevices.enumerateDevices()); } catch { return []; }
+}
+
 export class VocalEngine {
   constructor({ AudioContextCtor, mediaDevices, MediaRecorderCtor } = {}) {
     this.AudioContextCtor = AudioContextCtor ?? globalThis.AudioContext ?? globalThis.webkitAudioContext;
@@ -24,6 +40,8 @@ export class VocalEngine {
     this.nodes = null;
     this.rec = null;
     this._reverbSeconds = null;
+    this.deviceLabel = '';
+    this.fellBack = false; // true when the chosen mic was missing and the default was used instead
   }
 
   static isSupported() {
@@ -40,9 +58,20 @@ export class VocalEngine {
       throw new Error('This browser cannot capture audio. Try a current Chrome, Edge, Firefox or Safari.');
     }
     // Singing needs the raw signal: browser "voice call" processing would squash and colour it.
-    this.stream = await this.mediaDevices.getUserMedia({
-      audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+    const constraints = (id) => ({
+      audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
     });
+    this.fellBack = false;
+    try {
+      this.stream = await this.mediaDevices.getUserMedia(constraints(deviceId));
+    } catch (err) {
+      // A remembered mic that is unplugged or renamed: fall back to the default instead of failing.
+      if (deviceId && (err?.name === 'OverconstrainedError' || err?.name === 'NotFoundError')) {
+        this.stream = await this.mediaDevices.getUserMedia(constraints(undefined));
+        this.fellBack = true;
+      } else throw err;
+    }
+    this.deviceLabel = this.stream.getAudioTracks?.()[0]?.label || '';
     const ctx = new this.AudioContextCtor({ latencyHint: 'interactive' });
     if (ctx.state === 'suspended') await ctx.resume();
     this.ctx = ctx;

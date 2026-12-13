@@ -89,3 +89,5 @@ select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); back
 .tap { display: grid; gap: .5rem; padding: .8rem; border: 1px solid var(--gold); border-radius: 12px; }
 .tap p { margin: 0; }
 button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
+.micpick { display: grid; gap: .3rem; margin-bottom: .75rem; }
+.micpick select { width: 100%; }

@@ -15,12 +15,12 @@ function download(blob, name) {
 
 const NOTE_NAMES = ['1', '2', '3', '4', '5', '6', '7'];
 
-export default function CreateRoom({ onBack }) {
+export default function CreateRoom({ onBack, initial = null, onUseBeat = null }) {
   const supported = BeatEngine.isSupported();
   const engine = useRef(null);
-  const [beat, setBeat] = useState(() => dancehallStarter());
-  const [bpm, setBpm] = useState(BPM_LIMITS.default);
-  const [keyIndex, setKeyIndex] = useState(0);
+  const [beat, setBeat] = useState(() => initial?.beat ?? dancehallStarter());
+  const [bpm, setBpm] = useState(initial?.bpm ?? BPM_LIMITS.default);
+  const [keyIndex, setKeyIndex] = useState(initial?.keyIndex ?? 0);
   const [mutes, setMutes] = useState({ drums: false, bass: false, keys: false });
   const [volumes, setVolumes] = useState({ drums: 0, bass: 0, keys: 0 });
   const [playing, setPlaying] = useState(false);
@@ -119,6 +119,7 @@ export default function CreateRoom({ onBack }) {
           ))}
           <button className="ghost" onClick={() => setBeat(emptyBeat())}>Clear all</button>
           <button className="ghost" onClick={saveWav} disabled={!!busy || empty}>Save beat as WAV</button>
+          {onUseBeat && <button className="primary" disabled={empty} onClick={() => { engine.current?.stop(); onUseBeat({ beat, bpm, keyIndex }); }}>Use this beat in my song</button>}
         </div>
         {busy && <p className="muted" role="status">{busy}</p>}
         {error && <p className="error" role="alert">{error}</p>}

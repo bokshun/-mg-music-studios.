@@ -68,15 +68,28 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
     } catch (err) { setError(err?.message || 'Could not start the sound.'); }
   }
 
-  async function tapCell(row, col) {
-    if (!grid[row][col]) { setPicker({ row, col }); return; }
-    setQueued((q) => queueCell(grid, active, q, row, col));
+  // Starting from silence sounds right away. While music is playing, changes wait for the next bar.
+  async function launch(makeQueue) {
+    const e = getEngine();
+    const nextQ = makeQueue(live.current.queued);
+    if (!e.playing) {
+      const ap = applyQueued(live.current.active, nextQ);
+      live.current = { ...live.current, active: ap.active, queued: ap.queued };
+      setActive(ap.active); setQueued(ap.queued);
+    } else {
+      live.current = { ...live.current, queued: nextQ };
+      setQueued(nextQ);
+    }
     await ensurePlaying();
   }
 
+  async function tapCell(row, col) {
+    if (!grid[row][col]) { setPicker({ row, col }); return; }
+    await launch((q) => queueCell(grid, live.current.active, q, row, col));
+  }
+
   async function launchColumn(col) {
-    setQueued((q) => queueColumn(grid, q, col));
-    await ensurePlaying();
+    await launch((q) => queueColumn(grid, q, col));
   }
 
   function stopEverything() {

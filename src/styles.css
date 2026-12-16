@@ -167,3 +167,7 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .loops .scene:active { background: var(--gold); color: #17121f; }
 .loops .scenehead { font-size: .72rem; }
 .create.tabs { padding-bottom: 0; }
+
+/* Row names double as a "more sounds" button. */
+.loops .rowhead.morebtn { background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.1rem; padding: 0.2rem; }
+.loops .rowhead.morebtn .small { font-size: 0.7rem; }

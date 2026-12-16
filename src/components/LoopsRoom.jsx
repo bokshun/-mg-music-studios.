@@ -3,7 +3,7 @@ import { BeatEngine, renderLoop } from '../lib/beatEngine.js';
 import { BPM_LIMITS, KEYS, clampBpm, countNotes } from '../lib/beatMath.js';
 import { encodeWav } from '../lib/fxMath.js';
 import {
-  LOOP_ROWS, LOOP_COLS, defaultGrid, setCell, libraryFor, emptyActive, emptyQueued,
+  LOOP_ROWS, LOOP_COLS, previewVoice, defaultGrid, setCell, libraryFor, emptyActive, emptyQueued,
   queueCell, queueColumn, stopAll, applyQueued, assembleBeat, cellState,
 } from '../lib/loopMath.js';
 
@@ -100,8 +100,14 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
 
   function choose(loop) {
     setGrid((g) => setCell(g, picker.row, picker.col, JSON.parse(JSON.stringify(loop))));
-    const e = engine.current; if (e) e.preview(picker.row === 0 ? 'kick' : picker.row === 1 ? 'bass' : 'keys', keyIndex, 110).catch(() => {});
+    const e = engine.current; if (e) e.preview(picker.row === 0 ? 'kick' : picker.row === 1 ? 'bass' : 'keys', keyIndex, picker.row === 2 ? 220 : 110, previewVoice(picker.row, loop)).catch(() => {});
     setPicker(null);
+  }
+
+  // The row name opens every loop and sound for that part. It fills the first empty square, or swaps the last one.
+  function openMore(row) {
+    const empty = grid[row].findIndex((c) => !c);
+    setPicker({ row, col: empty >= 0 ? empty : LOOP_COLS - 1 });
   }
 
   function clearCell(row, col) {
@@ -148,7 +154,7 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
         <div className="loopgrid" style={{ gridTemplateColumns: `4.2rem repeat(${LOOP_COLS}, 4.4rem)` }}>
           {LOOP_ROWS.map((row, r) => (
             <div className="looprow" key={row.id} style={{ display: 'contents' }}>
-              <div className="rowhead"><span className="icon" aria-hidden="true">{row.icon}</span><span>{row.label}</span></div>
+              <button className="rowhead morebtn" onClick={() => openMore(r)} aria-label={`${row.label}: more sounds`}><span className="icon" aria-hidden="true">{row.icon}</span><span>{row.label}</span><span className="muted small">More ▾</span></button>
               {columns.map((c) => {
                 const cell = grid[r][c];
                 const st = cell ? cellState(active, queued, r, c) : 'empty';
@@ -176,6 +182,7 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
       {picker && (
         <section className="card" role="dialog" aria-label="Choose a loop">
           <h2>{LOOP_ROWS[picker.row].label}: choose a loop</h2>
+          <p className="muted">It goes in square {picker.col + 1}{grid[picker.row][picker.col] ? ' (swaps the loop there)' : ''}.</p>
           <div className="row">
             {libraryFor(LOOP_ROWS[picker.row].id).map((loop) => (
               <button key={loop.name} className="ghost" onClick={() => choose(loop)}>{loop.name}</button>

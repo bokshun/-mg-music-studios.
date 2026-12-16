@@ -106,6 +106,119 @@ export function playVoice(ctx, out, noise, kind, t, freq = 110) {
       env(g, t, 0.09, 0.12, 0.7);
       o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.9);
     }
+  } else if (kind === 'congaLow' || kind === 'congaHigh') {
+    // Hand drums: a short pitch drop with a tiny slap at the start.
+    const hi = kind === 'congaHigh';
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(hi ? 340 : 230, t);
+    o.frequency.exponentialRampToValueAtTime(hi ? 270 : 175, t + 0.05);
+    env(g, t, 0.9, 0.002, hi ? 0.16 : 0.24);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
+    const n = ctx.createBufferSource(); n.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = hi ? 2200 : 1400; f.Q.value = 1;
+    const ng = ctx.createGain(); env(ng, t, 0.25, 0.001, 0.025);
+    n.connect(f); f.connect(ng); ng.connect(out); n.start(t); n.stop(t + 0.06);
+  } else if (kind === 'shaker') {
+    const n = ctx.createBufferSource(); n.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 6200; f.Q.value = 0.7;
+    const g = ctx.createGain(); env(g, t, 0.32, 0.012, 0.07);
+    n.connect(f); f.connect(g); g.connect(out); n.start(t); n.stop(t + 0.14);
+  } else if (kind === 'cowbell') {
+    const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 800; f.Q.value = 1.4;
+    const g = ctx.createGain(); env(g, t, 0.3, 0.002, 0.2);
+    f.connect(g); g.connect(out);
+    for (const hz of [560, 845]) { const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = hz; o.connect(f); o.start(t); o.stop(t + 0.26); }
+  } else if (kind === 'rim') {
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = 1700;
+    env(g, t, 0.35, 0.001, 0.03);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.06);
+    const n = ctx.createBufferSource(); n.buffer = noise;
+    const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 3000;
+    const ng = ctx.createGain(); env(ng, t, 0.3, 0.001, 0.04);
+    n.connect(f); f.connect(ng); ng.connect(out); n.start(t); n.stop(t + 0.08);
+  } else if (kind === 'sub') {
+    // A plain, clean low sine for bass lines that should stay out of the way.
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    env(g, t, 0.95, 0.01, 0.32);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.45);
+  } else if (kind === 'synthbass') {
+    const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+    f.type = 'lowpass'; f.frequency.setValueAtTime(1300, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.18);
+    env(g, t, 0.55, 0.004, 0.26);
+    f.connect(g); g.connect(out);
+    const a = ctx.createOscillator(); a.type = 'sawtooth'; a.frequency.value = freq; a.connect(f); a.start(t); a.stop(t + 0.4);
+    const b = ctx.createOscillator(); const bg = ctx.createGain(); b.type = 'sine'; b.frequency.value = freq; bg.gain.value = 0.7;
+    b.connect(bg); bg.connect(g); b.start(t); b.stop(t + 0.4);
+  } else if (kind === 'piano') {
+    for (const [mult, peak, decay] of [[1, 0.4, 0.7], [2, 0.15, 0.4], [3, 0.075, 0.25], [4, 0.03, 0.15]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult;
+      env(g, t, peak, 0.003, decay);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.1);
+    }
+  } else if (kind === 'epiano') {
+    // Electric-piano: a warm sine with a quick bell-like tine at the start.
+    for (const [mult, peak, decay] of [[1, 0.4, 0.6], [2, 0.12, 0.3], [7, 0.06, 0.07]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult;
+      env(g, t, peak, 0.002, decay);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.1);
+    }
+  } else if (kind === 'organ') {
+    for (const [mult, peak] of [[1, 0.22], [2, 0.15], [3, 0.08], [4, 0.04]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult;
+      env(g, t, peak, 0.012, 0.34);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
+    }
+  } else if (kind === 'marimba') {
+    for (const [mult, peak, decay] of [[1, 0.5, 0.38], [4, 0.16, 0.08]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult;
+      env(g, t, peak, 0.002, decay);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.1);
+    }
+  } else if (kind === 'steel') {
+    // Steel drum: a round note with an octave and a fifth above it, ringing a little.
+    for (const [mult, peak, decay, detune] of [[1, 0.4, 0.55, 0], [2, 0.22, 0.4, 5], [3, 0.11, 0.3, -4]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult; o.detune.value = detune;
+      env(g, t, peak, 0.004, decay);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + decay + 0.1);
+    }
+  } else if (kind === 'strings') {
+    for (const detune of [-12, 0, 12]) {
+      const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = detune;
+      f.type = 'lowpass'; f.frequency.value = 2600;
+      env(g, t, 0.15, 0.18, 0.55);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.85);
+    }
+  } else if (kind === 'synth') {
+    const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = freq;
+    f.type = 'lowpass'; f.frequency.setValueAtTime(3200, t); f.frequency.exponentialRampToValueAtTime(1100, t + 0.22);
+    env(g, t, 0.22, 0.004, 0.26);
+    o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.35);
+  } else if (kind === 'scratch') {
+    // DJ scratch: the record is pushed forward and pulled back, so the pitch swoops up then down while a
+    // sharp filter opens and closes. The note picks how high the swoop starts.
+    const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+    f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(2600, t + 0.06); f.frequency.exponentialRampToValueAtTime(500, t + 0.14);
+    env(g, t, 0.6, 0.004, 0.15);
+    f.connect(g); g.connect(out);
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(freq * 0.6, t);
+    o.frequency.exponentialRampToValueAtTime(freq * 2.4, t + 0.06);
+    o.frequency.exponentialRampToValueAtTime(freq * 0.5, t + 0.14);
+    o.connect(f); o.start(t); o.stop(t + 0.22);
+    const n = ctx.createBufferSource(); n.buffer = noise;
+    const ng = ctx.createGain(); env(ng, t, 0.12, 0.004, 0.12);
+    n.connect(f); n.start(t); n.stop(t + 0.2);
   } else if (kind === 'keys') {
     for (const detune of [-6, 6]) {
       const o = ctx.createOscillator(); const g = ctx.createGain();
@@ -142,10 +255,11 @@ export class BeatEngine {
     if (g) g.gain.setTargetAtTime(dbToGain(db), this.ctx.currentTime, 0.01);
   }
 
-  async preview(kind, keyIndex = 0, freq = 110) {
+  // `voice` (optional) plays a different sound on the same part, e.g. preview('keys', 0, 220, 'steel').
+  async preview(kind, keyIndex = 0, freq = 110, voice) {
     if (this.ctx.state === 'suspended') await this.ctx.resume();
     const out = kind === 'bass' ? this.trackGain.bass : kind === 'keys' ? this.trackGain.keys : this.trackGain.drums;
-    playVoice(this.ctx, out, this.noise, kind, this.ctx.currentTime + 0.02, freq);
+    playVoice(this.ctx, out, this.noise, voice || kind, this.ctx.currentTime + 0.02, freq);
   }
 
   // getState(step) is read on every tick (it is told which step is about to sound), so changes to the beat, tempo or mutes are heard on the next step.

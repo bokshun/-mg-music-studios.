@@ -10,7 +10,7 @@ test('default grid has a loop in every square of the library, one row per part',
   const g = defaultGrid();
   assert.equal(g.length, LOOP_ROWS.length);
   for (const row of g) { assert.equal(row.length, LOOP_COLS); assert.ok(row.every(Boolean)); }
-  assert.equal(libraryFor('bass').length, 8);
+  assert.ok(libraryFor('bass').length >= LOOP_COLS); // more loops than squares: the rest come from the More menu
 });
 
 test('tapping a square starts it, tapping again cancels, and a playing square stops at the next bar', () => {
@@ -54,4 +54,44 @@ test('cell state labels', () => {
   assert.equal(cellState([1, null, null], [null, undefined, undefined], 0, 1), 'stopping');
   assert.equal(cellState([1, null, null], [undefined, 2, undefined], 1, 2), 'starting');
   assert.equal(cellState([1, null, null], emptyQueued(), 0, 3), 'idle');
+});
+
+import { drumVoice, DRUM_KITS, chaChaStarter } from '../src/lib/beatMath.js';
+import { libraryFor as lib2, previewVoice, SOUNDS as S2 } from '../src/lib/loopMath.js';
+
+test('every loop has a real sound name and a full 16-step pattern', () => {
+  const known = new Set([undefined, '808', 'latin', 'dry', 'bass808', 'upright', 'synthbass', 'sub', 'pluck', 'bell', 'pad', 'piano', 'epiano', 'organ', 'marimba', 'steel', 'strings', 'synth', 'scratch']);
+  for (const row of ['drums', 'bass', 'keys']) {
+    for (const loop of lib2(row)) {
+      assert.ok(known.has(loop.voice), loop.name);
+      if (row !== 'drums') assert.equal(loop.data.length, 16, loop.name);
+    }
+  }
+});
+
+test('new instruments are in the library, including DJ scratch and steel drum', () => {
+  const names = lib2('keys').map((l) => l.name).join('|');
+  assert.match(names, /DJ Scratch/);
+  assert.match(names, /Steel drum/);
+  assert.match(names, /Marimba/);
+  assert.ok(lib2('drums').some((l) => l.voice === 'latin'));
+  assert.equal(S2.keys.scratch, 'scratch');
+});
+
+test('drum kits pick a sound per drum row and leave the rest classic', () => {
+  assert.equal(drumVoice('808', 'kick'), 'kick808');
+  assert.equal(drumVoice('808', 'snare'), undefined);
+  assert.equal(drumVoice('latin', 'hat'), 'shaker');
+  assert.equal(drumVoice(undefined, 'kick'), undefined);
+  const b = chaChaStarter(); b.voices = { drums: 'latin' };
+  const kinds = eventsAt(b, 0).map((e) => e.voice);
+  assert.ok(kinds.includes('congaLow'));
+  assert.ok(Object.keys(DRUM_KITS).length >= 3);
+});
+
+test('preview voice matches the chosen loop', () => {
+  assert.equal(previewVoice(2, { voice: 'steel' }), 'steel');
+  assert.equal(previewVoice(0, { voice: 'latin' }), 'congaHigh');
+  assert.equal(previewVoice(0, { voice: '808' }), 'kick808');
+  assert.equal(previewVoice(1, {}), undefined);
 });

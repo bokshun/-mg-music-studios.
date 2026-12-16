@@ -146,3 +146,6 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .collabs textarea.lyrics { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; line-height: 1.5; }
 .collabs input[type=text] { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; width: 100%; max-width: 22rem; box-sizing: border-box; }
 .collabs .filebtn { cursor: pointer; padding: .55rem .9rem; border-radius: 8px; border: 1px solid var(--line); }
+.collabs .readwords { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.collabs .readwords select { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
+.collabs .check { display: flex; gap: .5rem; align-items: center; }

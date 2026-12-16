@@ -176,3 +176,7 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .loops .fxrow { margin-top: .6rem; gap: 1rem; }
 .loops .fx { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); flex: 1; min-width: 8rem; }
 .loops .fx input[type=range] { width: 100%; }
+
+.loops details.mastering { margin-top: .6rem; }
+.loops details.mastering summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: .3rem 0; }
+.loops .fx select { width: 100%; }

@@ -2,6 +2,7 @@
 // download), and everything stays on the device. The rules live in beatMath.js.
 import { STEPS, stepSeconds, eventsAt, loopSeconds, echoSeconds, echoSendGain, reverbSendGain } from './beatMath.js';
 import { dbToGain } from './fxMath.js';
+import { makeMasterChain } from './masterChain.js';
 
 function noiseBuffer(ctx) {
   const len = Math.floor(ctx.sampleRate * 0.5);
@@ -277,7 +278,10 @@ export class BeatEngine {
     this.noise = noiseBuffer(this.ctx);
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.4;
-    this.fx = makeFx(this.ctx, this.ctx.destination);
+    this.chain = makeMasterChain(this.ctx, this.ctx.destination);
+    this.chain.apply({});
+    this.fx = makeFx(this.ctx, this.chain.input);
+    this.masterKey = '';
     this.master.connect(this.fx.input);
     this.fxNow = { echo: 0, reverb: 0, bpm: 0 };
     this.trackGain = {};
@@ -295,6 +299,13 @@ export class BeatEngine {
     if (echo !== n.echo) { this.fx.setEcho(echo, true); n.echo = echo; }
     if (reverb !== n.reverb) { this.fx.setReverb(reverb, true); n.reverb = reverb; }
     if (bpm !== n.bpm) { this.fx.setTempo(bpm, true); n.bpm = bpm; }
+  }
+
+  // Tone controls and compressor (see masterMath.js). Only acts when something changed.
+  setMaster(settings) {
+    const key = JSON.stringify(settings);
+    if (key === this.masterKey) return;
+    this.masterKey = key; this.chain.apply(settings, true);
   }
 
   setVolume(track, db) {
@@ -318,8 +329,9 @@ export class BeatEngine {
     let next = this.ctx.currentTime + 0.06;
     const tick = () => {
       while (next < this.ctx.currentTime + 0.12) {
-        const { beat, bpm, keyIndex, mutes, echo = 0, reverb = 0 } = getState(step);
+        const { beat, bpm, keyIndex, mutes, echo = 0, reverb = 0, master } = getState(step);
         this.setFx(echo, reverb, bpm);
+        if (master) this.setMaster(master);
         for (const ev of eventsAt(beat, step, { keyIndex, mutes })) {
           const out = ev.kind === 'bass' ? this.trackGain.bass : ev.kind === 'keys' ? this.trackGain.keys : this.trackGain.drums;
           playVoice(this.ctx, out, this.noise, ev.voice || ev.kind, next, ev.freq);
@@ -347,16 +359,17 @@ export class BeatEngine {
 }
 
 // Render the loop to audio without playing it (used for "Save as WAV"). Returns { channels, sampleRate }.
-export async function renderLoop({ beat, bpm, keyIndex, mutes, volumes, bars = 4, sampleRate = 44100, echo = 0, reverb = 0 }) {
+export async function renderLoop({ beat, bpm, keyIndex, mutes, volumes, bars = 4, sampleRate = 44100, echo = 0, reverb = 0, master }) {
   const tail = echo > 0 || reverb > 0 ? 4 : 1; // extra seconds so the last sound, its echoes and its reverb can ring out
   const secs = loopSeconds(bpm, bars) + tail;
   const off = new OfflineAudioContext(2, Math.ceil(secs * sampleRate), sampleRate);
   const noise = noiseBuffer(off);
-  const fx = makeFx(off, off.destination); fx.setEcho(echo); fx.setReverb(reverb); fx.setTempo(bpm);
-  const master = off.createGain(); master.gain.value = 0.4; master.connect(fx.input);
+  const chain = makeMasterChain(off, off.destination); chain.apply(master || {});
+  const fx = makeFx(off, chain.input); fx.setEcho(echo); fx.setReverb(reverb); fx.setTempo(bpm);
+  const bus = off.createGain(); bus.gain.value = 0.4; bus.connect(fx.input);
   const gains = {};
   for (const id of ['drums', 'bass', 'keys']) {
-    const g = off.createGain(); g.gain.value = dbToGain(volumes?.[id] ?? 0); g.connect(master); gains[id] = g;
+    const g = off.createGain(); g.gain.value = dbToGain(volumes?.[id] ?? 0); g.connect(bus); gains[id] = g;
   }
   const dt = stepSeconds(bpm);
   for (let s = 0; s < STEPS * bars; s++) {

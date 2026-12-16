@@ -171,3 +171,8 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 /* Row names double as a "more sounds" button. */
 .loops .rowhead.morebtn { background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 0.1rem; padding: 0.2rem; }
 .loops .rowhead.morebtn .small { font-size: 0.7rem; }
+
+/* Echo and reverb sliders in the loop grid. */
+.loops .fxrow { margin-top: .6rem; gap: 1rem; }
+.loops .fx { display: flex; flex-direction: column; gap: .2rem; font-size: .85rem; color: var(--muted); flex: 1; min-width: 8rem; }
+.loops .fx input[type=range] { width: 100%; }

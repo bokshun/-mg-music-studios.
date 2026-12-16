@@ -81,6 +81,12 @@ export function degreeFrequency(keyIndex, degree, octave) {
 }
 
 // Everything that should sound on a given step.
+// Echo and reverb. Amounts run from 0 (none) to 1 (a lot). The echo repeats every dotted eighth note (3 steps).
+export function clampFx(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; }
+export function echoSeconds(bpm) { return Math.min(1.9, 3 * stepSeconds(bpm)); }
+export function echoSendGain(v) { return clampFx(v) * 0.7; }
+export function reverbSendGain(v) { return clampFx(v) * 1.2; }
+
 // Drum kits: which sound each drum row uses. A row not listed keeps the classic sound.
 export const DRUM_KITS = {
   '808': { kick: 'kick808' },

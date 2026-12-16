@@ -1,6 +1,6 @@
 // Sound for the simple Create room. Every sound is made by the browser itself (no sample files to
 // download), and everything stays on the device. The rules live in beatMath.js.
-import { STEPS, stepSeconds, eventsAt, loopSeconds } from './beatMath.js';
+import { STEPS, stepSeconds, eventsAt, loopSeconds, echoSeconds, echoSendGain, reverbSendGain } from './beatMath.js';
 import { dbToGain } from './fxMath.js';
 
 function noiseBuffer(ctx) {
@@ -229,6 +229,43 @@ export function playVoice(ctx, out, noise, kind, t, freq = 110) {
   }
 }
 
+
+// Echo and reverb. The sound goes through `input`; `setEcho` / `setReverb` (0 to 1) set how much of each is mixed in,
+// and `setTempo` keeps the echo in time with the beat (a dotted eighth note, the classic "bouncing" echo).
+function reverbImpulse(ctx, seconds = 1.8) {
+  const len = Math.floor(ctx.sampleRate * seconds);
+  const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+  let seed = 7777; // fixed seed so every render sounds the same
+  for (let c = 0; c < 2; c++) {
+    const d = buf.getChannelData(c);
+    for (let i = 0; i < len; i++) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      d[i] = ((seed / 4294967296) * 2 - 1) * Math.pow(1 - i / len, 2.6);
+    }
+  }
+  return buf;
+}
+
+export function makeFx(ctx, dest) {
+  const input = ctx.createGain();
+  input.connect(dest); // the dry sound
+  const delay = ctx.createDelay(2);
+  const feedback = ctx.createGain(); feedback.gain.value = 0.4;
+  const tone = ctx.createBiquadFilter(); tone.type = 'lowpass'; tone.frequency.value = 3200; // each repeat gets a bit darker
+  const echoSend = ctx.createGain(); echoSend.gain.value = 0;
+  input.connect(echoSend); echoSend.connect(delay); delay.connect(tone); tone.connect(feedback); feedback.connect(delay); tone.connect(dest);
+  const verb = ctx.createConvolver(); verb.buffer = reverbImpulse(ctx);
+  const verbSend = ctx.createGain(); verbSend.gain.value = 0;
+  input.connect(verbSend); verbSend.connect(verb); verb.connect(dest);
+  const set = (param, v, when) => { if (when === undefined) param.value = v; else param.setTargetAtTime(v, ctx.currentTime, 0.02); };
+  return {
+    input,
+    setEcho(v, live) { set(echoSend.gain, echoSendGain(v), live ? 1 : undefined); },
+    setReverb(v, live) { set(verbSend.gain, reverbSendGain(v), live ? 1 : undefined); },
+    setTempo(bpm, live) { set(delay.delayTime, echoSeconds(bpm), live ? 1 : undefined); },
+  };
+}
+
 export class BeatEngine {
   static isSupported() {
     return typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
@@ -240,7 +277,9 @@ export class BeatEngine {
     this.noise = noiseBuffer(this.ctx);
     this.master = this.ctx.createGain();
     this.master.gain.value = 0.4;
-    this.master.connect(this.ctx.destination);
+    this.fx = makeFx(this.ctx, this.ctx.destination);
+    this.master.connect(this.fx.input);
+    this.fxNow = { echo: 0, reverb: 0, bpm: 0 };
     this.trackGain = {};
     for (const id of ['drums', 'bass', 'keys']) {
       const g = this.ctx.createGain(); g.connect(this.master); this.trackGain[id] = g;
@@ -248,6 +287,14 @@ export class BeatEngine {
     this.timer = null;
     this.playing = false;
     this.onStep = null;
+  }
+
+  // Echo and reverb amounts (0 to 1). Cheap to call on every tick: it only acts when something changed.
+  setFx(echo, reverb, bpm) {
+    const n = this.fxNow;
+    if (echo !== n.echo) { this.fx.setEcho(echo, true); n.echo = echo; }
+    if (reverb !== n.reverb) { this.fx.setReverb(reverb, true); n.reverb = reverb; }
+    if (bpm !== n.bpm) { this.fx.setTempo(bpm, true); n.bpm = bpm; }
   }
 
   setVolume(track, db) {
@@ -271,7 +318,8 @@ export class BeatEngine {
     let next = this.ctx.currentTime + 0.06;
     const tick = () => {
       while (next < this.ctx.currentTime + 0.12) {
-        const { beat, bpm, keyIndex, mutes } = getState(step);
+        const { beat, bpm, keyIndex, mutes, echo = 0, reverb = 0 } = getState(step);
+        this.setFx(echo, reverb, bpm);
         for (const ev of eventsAt(beat, step, { keyIndex, mutes })) {
           const out = ev.kind === 'bass' ? this.trackGain.bass : ev.kind === 'keys' ? this.trackGain.keys : this.trackGain.drums;
           playVoice(this.ctx, out, this.noise, ev.voice || ev.kind, next, ev.freq);
@@ -299,11 +347,13 @@ export class BeatEngine {
 }
 
 // Render the loop to audio without playing it (used for "Save as WAV"). Returns { channels, sampleRate }.
-export async function renderLoop({ beat, bpm, keyIndex, mutes, volumes, bars = 4, sampleRate = 44100 }) {
-  const secs = loopSeconds(bpm, bars) + 1; // one extra second so the last sound can ring out
+export async function renderLoop({ beat, bpm, keyIndex, mutes, volumes, bars = 4, sampleRate = 44100, echo = 0, reverb = 0 }) {
+  const tail = echo > 0 || reverb > 0 ? 4 : 1; // extra seconds so the last sound, its echoes and its reverb can ring out
+  const secs = loopSeconds(bpm, bars) + tail;
   const off = new OfflineAudioContext(2, Math.ceil(secs * sampleRate), sampleRate);
   const noise = noiseBuffer(off);
-  const master = off.createGain(); master.gain.value = 0.4; master.connect(off.destination);
+  const fx = makeFx(off, off.destination); fx.setEcho(echo); fx.setReverb(reverb); fx.setTempo(bpm);
+  const master = off.createGain(); master.gain.value = 0.4; master.connect(fx.input);
   const gains = {};
   for (const id of ['drums', 'bass', 'keys']) {
     const g = off.createGain(); g.gain.value = dbToGain(volumes?.[id] ?? 0); g.connect(master); gains[id] = g;

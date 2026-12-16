@@ -55,6 +55,57 @@ export function playVoice(ctx, out, noise, kind, t, freq = 110) {
     f.type = 'lowpass'; f.frequency.setValueAtTime(700, t); f.frequency.exponentialRampToValueAtTime(160, t + 0.25);
     env(g, t, 0.75, 0.005, 0.3);
     o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+  } else if (kind === 'kick808') {
+    // A long, deep 808-style kick: a sine that drops fast then rings low.
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(130, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.07);
+    o.frequency.exponentialRampToValueAtTime(38, t + 0.6);
+    env(g, t, 1, 0.004, 0.7);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.8);
+  } else if (kind === 'bass808') {
+    // 808 bass: a clean sine with a little push at the start and a long tail. A soft clip adds upper
+    // harmonics so it can be heard on phone speakers as well as big ones.
+    const o = ctx.createOscillator(); const g = ctx.createGain(); const sh = ctx.createWaveShaper();
+    const curve = new Float32Array(257);
+    for (let i = 0; i < curve.length; i++) { const x = (i / 128) - 1; curve[i] = Math.tanh(2.2 * x); }
+    sh.curve = curve;
+    o.type = 'sine';
+    o.frequency.setValueAtTime(freq * 1.6, t);
+    o.frequency.exponentialRampToValueAtTime(freq, t + 0.05);
+    env(g, t, 0.8, 0.004, 0.9);
+    o.connect(sh); sh.connect(g); g.connect(out); o.start(t); o.stop(t + 1.0);
+  } else if (kind === 'upright') {
+    const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+    o.type = 'triangle'; o.frequency.value = freq;
+    f.type = 'lowpass'; f.frequency.value = 900;
+    env(g, t, 0.9, 0.006, 0.35);
+    o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.45);
+  } else if (kind === 'pluck') {
+    // Ukulele or guitar-like pluck: a bright start that quickly mellows.
+    for (const mult of [1, 2]) {
+      const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o.type = mult === 1 ? 'triangle' : 'sine'; o.frequency.value = freq * mult;
+      f.type = 'lowpass'; f.frequency.setValueAtTime(5000, t); f.frequency.exponentialRampToValueAtTime(900, t + 0.18);
+      env(g, t, mult === 1 ? 0.4 : 0.15, 0.002, 0.3);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.4);
+    }
+  } else if (kind === 'bell') {
+    for (const [mult, peak] of [[1, 0.25], [2.76, 0.12], [5.4, 0.06]]) {
+      const o = ctx.createOscillator(); const g = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = freq * mult;
+      env(g, t, peak, 0.002, 0.9);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + 1.0);
+    }
+  } else if (kind === 'pad') {
+    for (const detune of [-9, 0, 9]) {
+      const o = ctx.createOscillator(); const f = ctx.createBiquadFilter(); const g = ctx.createGain();
+      o.type = 'sawtooth'; o.frequency.value = freq; o.detune.value = detune;
+      f.type = 'lowpass'; f.frequency.value = 1400;
+      env(g, t, 0.09, 0.12, 0.7);
+      o.connect(f); f.connect(g); g.connect(out); o.start(t); o.stop(t + 0.9);
+    }
   } else if (kind === 'keys') {
     for (const detune of [-6, 6]) {
       const o = ctx.createOscillator(); const g = ctx.createGain();
@@ -97,7 +148,7 @@ export class BeatEngine {
     playVoice(this.ctx, out, this.noise, kind, this.ctx.currentTime + 0.02, freq);
   }
 
-  // getState() is read on every tick, so changes to the beat, tempo or mutes are heard on the next step.
+  // getState(step) is read on every tick (it is told which step is about to sound), so changes to the beat, tempo or mutes are heard on the next step.
   async start(getState) {
     if (this.ctx.state === 'suspended') await this.ctx.resume();
     this.stop();
@@ -106,10 +157,10 @@ export class BeatEngine {
     let next = this.ctx.currentTime + 0.06;
     const tick = () => {
       while (next < this.ctx.currentTime + 0.12) {
-        const { beat, bpm, keyIndex, mutes } = getState();
+        const { beat, bpm, keyIndex, mutes } = getState(step);
         for (const ev of eventsAt(beat, step, { keyIndex, mutes })) {
           const out = ev.kind === 'bass' ? this.trackGain.bass : ev.kind === 'keys' ? this.trackGain.keys : this.trackGain.drums;
-          playVoice(this.ctx, out, this.noise, ev.kind, next, ev.freq);
+          playVoice(this.ctx, out, this.noise, ev.voice || ev.kind, next, ev.freq);
         }
         const shown = step; const delay = Math.max(0, (next - this.ctx.currentTime) * 1000);
         setTimeout(() => { if (this.playing) this.onStep?.(shown); }, delay);
@@ -147,7 +198,7 @@ export async function renderLoop({ beat, bpm, keyIndex, mutes, volumes, bars = 4
   for (let s = 0; s < STEPS * bars; s++) {
     for (const ev of eventsAt(beat, s % STEPS, { keyIndex, mutes })) {
       const out = ev.kind === 'bass' ? gains.bass : ev.kind === 'keys' ? gains.keys : gains.drums;
-      playVoice(off, out, noise, ev.kind, 0.02 + s * dt, ev.freq);
+      playVoice(off, out, noise, ev.voice || ev.kind, 0.02 + s * dt, ev.freq);
     }
   }
   const buf = await off.startRendering();

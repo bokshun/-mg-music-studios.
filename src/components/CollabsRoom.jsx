@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { renderLoop } from '../lib/beatEngine.js';
 import { STARTERS, countNotes } from '../lib/beatMath.js';
+import ReadWords from './ReadWords.jsx';
 
 const DRAFT_KEY = 'mg-collabs-draft-v1';
 const BEAT_BARS = 16;
@@ -79,6 +80,7 @@ export default function CollabsRoom({ onBack, beat, onPickStyle, onMakeBeat, onS
           </label>
           <span className="muted">{lyrics.trim() ? `${lyrics.trim().split(/\s+/).length} words` : 'No words yet'}</span>
         </div>
+        <ReadWords words={lyrics} onUse={setLyrics} />
       </section>
 
       <section className="card">

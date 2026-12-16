@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BeatEngine, renderLoop } from '../lib/beatEngine.js';
+import { MASTER_PRESETS, MASTER_LIMITS, presetNameFor } from '../lib/masterMath.js';
 import { BPM_LIMITS, KEYS, clampBpm, countNotes } from '../lib/beatMath.js';
 import { encodeWav } from '../lib/fxMath.js';
 import {
@@ -31,6 +32,7 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
   const [bpm, setBpm] = useState(100);
   const [echo, setEcho] = useState(0);
   const [reverb, setReverb] = useState(0);
+  const [master, setMaster] = useState(MASTER_PRESETS.Off);
   const [keyIndex, setKeyIndex] = useState(0);
   const [active, setActive] = useState(emptyActive);
   const [queued, setQueued] = useState(emptyQueued);
@@ -40,8 +42,8 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
   const [error, setError] = useState('');
 
   // The sound engine reads this on every step, so changes land on the beat without restarting.
-  const live = useRef({ grid, active, queued, bpm, keyIndex, echo, reverb });
-  live.current = { grid, active, queued, bpm, keyIndex, echo, reverb };
+  const live = useRef({ grid, active, queued, bpm, keyIndex, echo, reverb, master });
+  live.current = { grid, active, queued, bpm, keyIndex, echo, reverb, master };
 
   const getEngine = () => {
     if (!engine.current) engine.current = new BeatEngine();
@@ -64,7 +66,7 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
           }
         }
         const cur = live.current;
-        return { beat: assembleBeat(cur.grid, cur.active), bpm: cur.bpm, keyIndex: cur.keyIndex, mutes: {}, echo: cur.echo, reverb: cur.reverb };
+        return { beat: assembleBeat(cur.grid, cur.active), bpm: cur.bpm, keyIndex: cur.keyIndex, mutes: {}, echo: cur.echo, reverb: cur.reverb, master: cur.master };
       });
       setPlaying(true);
     } catch (err) { setError(err?.message || 'Could not start the sound.'); }
@@ -127,7 +129,7 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
     await new Promise((r) => setTimeout(r, 30));
     try {
       const beat = assembleBeat(grid, active);
-      const out = await renderLoop({ beat, bpm, keyIndex, mutes: {}, volumes: {}, bars: 8, echo, reverb });
+      const out = await renderLoop({ beat, bpm, keyIndex, mutes: {}, volumes: {}, bars: 8, echo, reverb, master });
       download(new Blob([encodeWav(out.channels, out.sampleRate)], { type: 'audio/wav' }), `MG-loops-${bpm}bpm.wav`);
     } catch (err) { setError(err?.message || 'Could not save.'); }
     setBusy('');
@@ -157,6 +159,27 @@ export default function LoopsRoom({ onBack, onOpenEditor }) {
             <input type="range" min="0" max="1" step="0.05" value={reverb} onChange={(e) => setReverb(Number(e.target.value))} aria-label="Reverb amount" />
           </label>
         </div>
+        <details className="mastering">
+          <summary>🎛 Sound shaping: EQ, compressor and presets ({presetNameFor(master)})</summary>
+          <div className="row">
+            <label className="fx">Preset
+              <select value={presetNameFor(master) === 'Custom' ? '' : presetNameFor(master)} onChange={(e) => e.target.value && setMaster(MASTER_PRESETS[e.target.value])}>
+                {presetNameFor(master) === 'Custom' && <option value="">Custom</option>}
+                {Object.keys(MASTER_PRESETS).map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="row fxrow">
+            {[['lowDb', 'Bass'], ['midDb', 'Middle'], ['highDb', 'Treble']].map(([k, label]) => (
+              <label key={k} className="fx">{label} {master[k] > 0 ? '+' : ''}{master[k]} dB
+                <input type="range" min={MASTER_LIMITS.eqDb.min} max={MASTER_LIMITS.eqDb.max} step="1" value={master[k]} onChange={(e) => setMaster((m) => ({ ...m, [k]: Number(e.target.value) }))} aria-label={`${label} tone`} />
+              </label>
+            ))}
+            <label className="fx">Compressor {Math.round(master.comp * 100)}%
+              <input type="range" min="0" max="1" step="0.05" value={master.comp} onChange={(e) => setMaster((m) => ({ ...m, comp: Number(e.target.value) }))} aria-label="Compressor amount" />
+            </label>
+          </div>
+        </details>
         <p className="muted">Tap a square to start its loop on the next bar. Tap it again to stop. The arrows under the grid start a whole column together. Tap an empty square to pick a loop for it.</p>
       </section>
 

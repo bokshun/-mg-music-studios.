@@ -15,7 +15,7 @@ const EXAMPLE = `# One line per section:  start-end  voice name
 0:11-0:25 Flomar
 0:53-1:14 Flomar`;
 
-export default function MixingRoom({ onBack }) {
+export default function MixingRoom({ onBack, incoming = null }) {
   const engine = useRef(null);
   const supported = MixEngine.isSupported();
   const [tracks, setTracks] = useState([]);
@@ -110,6 +110,9 @@ export default function MixingRoom({ onBack }) {
     setTracks((prev) => [...prev, ...made]);
     setDuration(e.duration);
   }
+
+  // Tracks sent in from another room (for example the Collabs Room beat), added once when the room opens.
+  useEffect(() => { if (incoming?.length) addStemTracks(incoming); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function update(id, patch) { setTracks((prev) => prev.map((t) => (t.id === id ? { ...t, ...patch } : t))); }
   function remove(id) {

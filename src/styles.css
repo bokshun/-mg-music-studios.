@@ -141,3 +141,8 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .create .step.beatstart { background: #352a4d; }
 .create .step.on { background: var(--gold); border-color: var(--gold); }
 .create .step.now { outline: 2px solid #fff; outline-offset: 1px; }
+
+/* Collabs Room */
+.collabs textarea.lyrics { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; line-height: 1.5; }
+.collabs input[type=text] { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; width: 100%; max-width: 22rem; box-sizing: border-box; }
+.collabs .filebtn { cursor: pointer; padding: .55rem .9rem; border-radius: 8px; border: 1px solid var(--line); }

@@ -146,3 +146,24 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .collabs textarea.lyrics { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; line-height: 1.5; }
 .collabs input[type=text] { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; width: 100%; max-width: 22rem; box-sizing: border-box; }
 .collabs .filebtn { cursor: pointer; padding: .55rem .9rem; border-radius: 8px; border: 1px solid var(--line); }
+
+/* Loop grid (Create room) */
+.loops .gridwrap { overflow-x: auto; padding-bottom: .5rem; margin-top: 1rem; }
+.loops .loopgrid { display: grid; gap: 6px; align-items: stretch; min-width: max-content; }
+.loops .rowhead { position: sticky; left: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; background: var(--bg, #14101c); font-size: .78rem; color: var(--muted); padding-right: .25rem; }
+.loops .rowhead .icon { font-size: 1.4rem; }
+.loops .loopcell { position: relative; height: 4.4rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: #fff; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .25rem; padding: .3rem .2rem; overflow: hidden; }
+.loops .loopcell.drums { background: #6a4a10; } .loops .loopcell.bass { background: #0f5a58; } .loops .loopcell.keys { background: #4b2f86; }
+.loops .loopcell.empty { background: transparent; border: 1px dashed var(--line); justify-content: center; color: var(--muted); }
+.loops .loopcell .plus { font-size: 1.6rem; }
+.loops .loopcell .cname { font-size: .68rem; line-height: 1.1; text-align: center; }
+.loops .loopcell.playing { outline: 2px solid #fff; filter: brightness(1.45); }
+.loops .loopcell.starting { outline: 2px dashed #fff; animation: loopblink .5s infinite alternate; }
+.loops .loopcell.stopping { outline: 2px dashed var(--muted); filter: brightness(1.2); }
+@keyframes loopblink { from { filter: brightness(1); } to { filter: brightness(1.6); } }
+.loops .mini { display: flex; align-items: flex-end; gap: 1px; height: 1.6rem; width: 100%; padding: 0 .2rem; box-sizing: border-box; }
+.loops .mini i { flex: 1; background: rgba(255,255,255,.75); border-radius: 1px; min-height: 2px; }
+.loops .scene { height: 2.4rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
+.loops .scene:active { background: var(--gold); color: #17121f; }
+.loops .scenehead { font-size: .72rem; }
+.create.tabs { padding-bottom: 0; }

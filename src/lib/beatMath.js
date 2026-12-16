@@ -83,11 +83,12 @@ export function degreeFrequency(keyIndex, degree, octave) {
 // Everything that should sound on a given step.
 export function eventsAt(beat, step, { keyIndex = 0, mutes = {} } = {}) {
   const out = [];
+  const v = beat.voices || {}; // optional sound choices per part, e.g. { drums: '808', bass: 'bass808', keys: 'pluck' }
   for (const { id } of DRUM_ROWS) {
-    if (!mutes.drums && beat.drums[id][step]) out.push({ kind: id });
+    if (!mutes.drums && beat.drums[id][step]) out.push({ kind: id, voice: v.drums === '808' && id === 'kick' ? 'kick808' : undefined });
   }
-  if (!mutes.bass && beat.bass[step] !== null) out.push({ kind: 'bass', freq: degreeFrequency(keyIndex, beat.bass[step], 2) });
-  if (!mutes.keys && beat.keys[step] !== null) out.push({ kind: 'keys', freq: degreeFrequency(keyIndex, beat.keys[step], 4) });
+  if (!mutes.bass && beat.bass[step] !== null) out.push({ kind: 'bass', voice: v.bass, freq: degreeFrequency(keyIndex, beat.bass[step], 2) });
+  if (!mutes.keys && beat.keys[step] !== null) out.push({ kind: 'keys', voice: v.keys, freq: degreeFrequency(keyIndex, beat.keys[step], 4) });
   return out;
 }
 

@@ -50,3 +50,26 @@ export function coachReport(target, readings, { latencySec = DEFAULT_LATENCY } =
 }
 
 export { midiToFreq };
+
+// Where each lyric line goes. Timed lyrics (LRC or JSON) are used as they are. Plain lyrics are matched to the phrases when the
+// counts agree, otherwise spread along the stretch where the original singer actually sings.
+export function placeLyrics(parsed, target) {
+  if (!parsed?.lines?.length) return [];
+  if (parsed.timed) return parsed.lines;
+  const phrases = phrasesFromBreaths(target.notes, target.breaths, target.duration).filter((p) => target.notes.some((n) => n.start >= p.start && n.start < p.end));
+  if (phrases.length === parsed.lines.length) {
+    return parsed.lines.map((l, i) => {
+      const first = target.notes.find((n) => n.start >= phrases[i].start && n.start < phrases[i].end);
+      const last = [...target.notes].reverse().find((n) => n.start >= phrases[i].start && n.start < phrases[i].end);
+      return { text: l.text, start: first.start, end: last.end };
+    });
+  }
+  const from = target.notes.length ? target.notes[0].start : 0;
+  const to = target.notes.length ? target.notes[target.notes.length - 1].end : target.duration;
+  let t = from; const weights = parsed.lines.map((l) => Math.max(8, l.text.length)); const sum = weights.reduce((a, b) => a + b, 0);
+  return parsed.lines.map((l, i) => { const start = t; t += ((to - from) * weights[i]) / sum; return { text: l.text, start, end: t }; });
+}
+
+// How much of the start of the recording to drop so the take lines up with the music: the gap between starting the recorder
+// and starting the music, plus the device delay.
+export const takeTrimSeconds = (startGap, latencySec) => Math.max(0, startGap + latencySec);

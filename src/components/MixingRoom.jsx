@@ -15,7 +15,7 @@ const EXAMPLE = `# One line per section:  start-end  voice name
 0:11-0:25 Flomar
 0:53-1:14 Flomar`;
 
-export default function MixingRoom({ onBack, incoming = null }) {
+export default function MixingRoom({ onBack, incoming = null, onOpenCoach = null }) {
   const engine = useRef(null);
   const supported = MixEngine.isSupported();
   const [tracks, setTracks] = useState([]);
@@ -171,7 +171,7 @@ export default function MixingRoom({ onBack, incoming = null }) {
         {error && <p className="error" role="alert">{error}</p>}
       </section>
 
-      <SplitSong decode={(f) => getEngine().decode(f)} onAdd={addStemTracks} />
+      <SplitSong decode={(f) => getEngine().decode(f)} onAdd={addStemTracks} onCoach={onOpenCoach} />
 
       {tracks.length > 0 && (
         <>

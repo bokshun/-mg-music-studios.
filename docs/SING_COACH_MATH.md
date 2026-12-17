@@ -70,3 +70,16 @@ Checks: `npm test` 109 pass. Headless Chrome with a fake microphone: lyrics lit 
 Not checked: a real voice or song, phones, Bluetooth delay, and whether the take lines up sample-for-sample with the music on real devices (the delay setting exists for that). Real song lyrics are never stored in the repo.
 
 Stacked on the live-colours PR (base `feature/sing-coach-live`).
+
+---
+
+# Milestone 5: Split a song sends straight to the coach, and corded earphones
+
+- After **Split a song** finishes (in the Mixing Room), a new button **"🏆 Sing along with the coach"** opens the Sing Coach with the singer's voice and the music-only version already loaded. Nothing is saved or uploaded. (`SplitSong.jsx` `onCoach`, `MixingRoom.jsx` `onOpenCoach`, `App.jsx`, `CoachRoom.jsx` `incoming`.)
+- The Sing Coach now says, at the top: **use corded earphones, not Bluetooth**. Bluetooth adds delay, so singing looks late and the take will not line up. Studio preference from Chris. The Delay adjust note says the same.
+
+Checks: `npm test` 109 pass, build OK. Headless Chrome with pretend split tracks handed to the coach: notes found (C4 to G4), both files named, note shown, a take recorded and sent on with the music. No console errors.
+
+Not checked: the real button after a real split (the AI model cannot be downloaded in the test environment), and the same note in the Vocal Room and Voice Changer. Still to do: a one-tap delay test.
+
+Stacked on the words/take PR (base `feature/sing-coach-take`).

@@ -53,3 +53,21 @@ test('report: on-the-notes singer gets green and five stars; flat one gets a tip
   const wrongDelay = coachReport(target, sing(melody(0, 0.4)), { latencySec: 0.1 });
   assert.ok(wrongDelay.lines.some((l) => l.tips.join(' ').includes('late')));
 });
+
+import { placeLyrics, takeTrimSeconds } from '../src/lib/coachLive.js';
+import { parseLyrics } from '../src/lib/singAlong.js';
+
+test('lyrics: lines match phrases when the counts agree, else spread along the singing; timed lyrics kept', () => {
+  const two = placeLyrics(parseLyrics('Line one\nLine two'), target);
+  assert.equal(two.length, 2); assert.ok(Math.abs(two[0].start - 0.5) < 1e-9 && Math.abs(two[1].start - 3.5) < 1e-9);
+  const three = placeLyrics(parseLyrics('a long first line here\nsecond\nthird line'), target);
+  assert.equal(three.length, 3); assert.ok(three[0].start >= 0.5 && three[2].end <= 4.5 + 1e-9 && three[1].start === three[0].end);
+  const timed = placeLyrics(parseLyrics('[00:01.00] hello\n[00:03.00] world'), target);
+  assert.equal(timed[0].start, 1);
+  assert.deepEqual(placeLyrics(parseLyrics(''), target), []);
+});
+
+test('take trim: recorder start gap plus device delay, never negative', () => {
+  assert.ok(Math.abs(takeTrimSeconds(0.15, 0.1) - 0.25) < 1e-12);
+  assert.equal(takeTrimSeconds(-0.5, 0.1), 0);
+});

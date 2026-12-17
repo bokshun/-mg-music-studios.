@@ -32,7 +32,7 @@ function Studio() {
   if (!ready) return <div className="center muted">Opening the studio…</div>;
   if (room === 'vocal' && (mock || session)) return <VocalRoom onBack={() => setRoom('lobby')} />;
   if (room === 'mixing' && (mock || session)) return <MixingRoom onBack={() => { setMixIncoming(null); setRoom('lobby'); }} incoming={mixIncoming} />;
-  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => setRoom('lobby')} />;
+  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'create' && (mock || session)) return <CreateRoom onBack={() => setRoom('lobby')} />;
   if (room === 'collab-beat' && (mock || session)) return <CreateRoom onBack={() => setRoom('collabs')} initial={collabBeat} onUseBeat={(b) => { setCollabBeat(b); setRoom('collabs'); }} />;
   if (room === 'collabs' && (mock || session)) return (

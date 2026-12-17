@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { buildTarget, checkTargetLength } from '../lib/coachTarget.js';
-import { liveFrame, displayMidi, coachReport, READ_DT, DEFAULT_LATENCY } from '../lib/coachLive.js';
+import { liveFrame, displayMidi, coachReport, placeLyrics, takeTrimSeconds, READ_DT, DEFAULT_LATENCY } from '../lib/coachLive.js';
+import { parseLyrics, activeLine, lineFill } from '../lib/singAlong.js';
+import { toStereo44k, stereoWavBlob } from '../lib/coachTake.js';
 import { detectFrameHz, makeSmoother } from '../lib/livePitch.js';
 import { noteName } from '../lib/pitchMath.js';
 import { formatTime } from '../lib/fxMath.js';
@@ -22,7 +24,7 @@ function drawRoll(c, target, trace, t) {
 // Sing Coach: load the original singer's vocal (and the music without the singer), sing along in headphones,
 // and see green, yellow or red on every note live. Stars and tips for each phrase at the end.
 // Everything runs on this device; nothing is uploaded.
-export default function CoachRoom({ onBack }) {
+export default function CoachRoom({ onBack, onSendToMix }) {
   const canvasRef = useRef(null); const ctxRef = useRef(null); const run = useRef(null);
   const [vocalName, setVocalName] = useState(''); const [target, setTarget] = useState(null);
   const [buffers, setBuffers] = useState({ vocal: null, music: null }); const [musicName, setMusicName] = useState('');
@@ -30,6 +32,7 @@ export default function CoachRoom({ onBack }) {
   const [singing, setSinging] = useState(false); const [guide, setGuide] = useState(false);
   const [latencyMs, setLatencyMs] = useState(Math.round(DEFAULT_LATENCY * 1000));
   const [live, setLive] = useState(null); const [report, setReport] = useState(null);
+  const [lyricsRaw, setLyricsRaw] = useState(''); const [take, setTake] = useState(null);
 
   const ctx = () => (ctxRef.current ??= new (window.AudioContext || window.webkitAudioContext)());
   useEffect(() => () => { stopRun(false); ctxRef.current?.close?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -58,26 +61,43 @@ export default function CoachRoom({ onBack }) {
   function stopRun(makeReport) {
     const r = run.current; if (!r) return; run.current = null; cancelAnimationFrame(r.raf);
     for (const s of r.sources) { try { s.stop(); } catch { /* already stopped */ } try { s.disconnect(); } catch { /* ignore */ } }
+    if (r.recorder && r.recorder.state !== 'inactive') {
+      if (makeReport) r.recorder.onstop = () => finishTake(r);
+      r.recorder.stop();
+    }
     r.stream.getTracks().forEach((t) => t.stop()); try { r.mic.disconnect(); } catch { /* ignore */ }
     setSinging(false); setLive(null);
     if (makeReport && r.readings.length) setReport(coachReport(r.target, r.readings, { latencySec: latencyMs / 1000 }));
     if (makeReport && !r.readings.length) setError('No voice was heard. Check the microphone and sing a little louder.');
   }
 
+  // Only your voice was recorded. Line it up with the music-only version and get it ready for the Mixing Room.
+  async function finishTake(r) {
+    try {
+      const blob = new Blob(r.chunks, { type: r.recorder.mimeType || 'audio/webm' });
+      if (!blob.size) return;
+      const voice = await toStereo44k(await decode(blob), takeTrimSeconds(r.t0 - r.rec0, latencyMs / 1000));
+      const music = r.musicBuffer ? await toStereo44k(r.musicBuffer, 0) : null;
+      setTake((old) => { if (old?.url) URL.revokeObjectURL(old.url); return { url: URL.createObjectURL(stereoWavBlob(voice)), voice, music }; });
+    } catch (err) { setError(err?.message || 'Could not get your take ready.'); }
+  }
+
   async function start() {
     if (!target?.range || singing) return;
-    setError(''); setReport(null);
+    setError(''); setReport(null); setTake(null);
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } }); }
     catch (err) { setError(err?.name === 'NotAllowedError' ? 'The microphone is blocked. Allow it in your browser settings, then try again.' : err?.message || 'Could not open the microphone.'); return; }
     const c = ctx(); if (c.state === 'suspended') await c.resume();
     const mic = c.createMediaStreamSource(stream); const an = c.createAnalyser(); an.fftSize = 2048; mic.connect(an);
     const sources = []; const t0 = c.currentTime + 0.15;
+    let recorder = null; const chunks = []; const rec0 = c.currentTime;
+    try { recorder = new MediaRecorder(stream); recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); }; recorder.start(250); } catch { recorder = null; }
     const play = (buffer, vol) => { const s = c.createBufferSource(); s.buffer = buffer; const g = c.createGain(); g.gain.value = vol; s.connect(g); g.connect(c.destination); s.start(t0); sources.push(s); };
     if (buffers.music) play(buffers.music, 1);
     if (guide && buffers.vocal) play(buffers.vocal, 0.5);
     const buf = new Float32Array(an.fftSize); const smooth = makeSmoother(5);
-    const state = { target, readings: [], trace: [], stream, mic, sources, raf: 0, lastRead: -1 };
+    const state = { target, readings: [], trace: [], stream, mic, sources, raf: 0, lastRead: -1, recorder, chunks, rec0, t0, musicBuffer: buffers.music };
     run.current = state; setSinging(true);
     const tick = () => {
       const t = c.currentTime - t0;
@@ -101,6 +121,8 @@ export default function CoachRoom({ onBack }) {
 
   useEffect(() => { if (!singing && target?.range && canvasRef.current) drawRoll(canvasRef.current, target, [], null); }, [target, singing]);
 
+  const lyricLines = target ? placeLyrics(parseLyrics(lyricsRaw), target) : [];
+  const li = live ? activeLine(lyricLines, live.t) : -1;
   const grade = live?.state === 'sing' ? live.grade : 'none';
   return (
     <div className="coachroom">
@@ -132,12 +154,35 @@ export default function CoachRoom({ onBack }) {
                 {!singing ? <button className="primary" onClick={start}>🎤 Start</button> : <button className="primary rec" onClick={() => stopRun(true)}>■ Stop</button>}
                 <label className="vc-file"><input type="checkbox" checked={guide} disabled={singing} onChange={(e) => setGuide(e.target.checked)} /> Hear the original singer too</label>
               </div>
+              {singing && lyricLines.length > 0 && (
+                <div className="coachlyrics" aria-live="off">
+                  {li >= 0 && <p className="now" style={{ backgroundImage: `linear-gradient(90deg, #e0a43b ${Math.round(lineFill(lyricLines[li], live.t) * 100)}%, #a99bc2 ${Math.round(lineFill(lyricLines[li], live.t) * 100)}%)` }}>{lyricLines[li].text}</p>}
+                  {lyricLines[li + 1] && <p className="next muted">{lyricLines[li + 1].text}</p>}
+                </div>
+              )}
+              {!singing && (
+                <details><summary>Words (optional)</summary>
+                  <textarea rows="5" className="coachwords" value={lyricsRaw} onChange={(e) => setLyricsRaw(e.target.value)} placeholder="Paste the words here, one line per phrase. Timed lyrics (LRC) work too." aria-label="Words of the song" />
+                  <p className="muted">{lyricLines.length ? `${lyricLines.length} lines ready.` : 'The words light up as you sing.'}</p>
+                </details>
+              )}
               <details><summary>Delay adjust</summary>
                 <label className="vc-slider"><span>Device delay: <strong>{latencyMs} ms</strong></span><input type="range" min="0" max="500" step="10" value={latencyMs} aria-label="Device delay" onChange={(e) => setLatencyMs(Number(e.target.value))} /></label>
                 <p className="muted">Phones and Bluetooth headphones add delay. If the coach says you are always late or early, nudge this.</p>
               </details>
             </>
           )}
+        </section>
+      )}
+      {take && (
+        <section className="card" aria-label="Your take">
+          <h2>Your take (just your voice)</h2>
+          <audio src={take.url} controls className="vc-audio" aria-label="Your take" />
+          <div className="vc-edit-bar">
+            <a className="btnlink" href={take.url} download="my-vocal-take.wav">Save WAV</a>
+            {onSendToMix && <button onClick={() => onSendToMix([{ name: 'My vocal take', ...take.voice }, ...(take.music ? [{ name: musicName ? `Music - ${musicName}` : 'Music', ...take.music }] : [])])}>Send to Mixing Room{take.music ? ' (with the music)' : ''}</button>}
+          </div>
+          <p className="muted">It lines up with the music using the delay setting. If it sounds early or late in the Mixing Room, change Delay adjust and sing again.</p>
         </section>
       )}
       {report && (

@@ -146,3 +146,33 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .collabs textarea.lyrics { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; line-height: 1.5; }
 .collabs input[type=text] { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; width: 100%; max-width: 22rem; box-sizing: border-box; }
 .collabs .filebtn { cursor: pointer; padding: .55rem .9rem; border-radius: 8px; border: 1px solid var(--line); }
+
+/* Voice Changer */
+.voicechanger { max-width: 640px; margin: 0 auto; padding: 1rem; display: grid; gap: .8rem; }
+.voicechanger .vc-top { display: flex; align-items: center; gap: .8rem; }
+.voicechanger h1 { font-size: 1.25rem; margin: 0; }
+.voicechanger h2 { font-size: 1.05rem; margin: 0 0 .5rem; }
+.voicechanger h3 { font-size: .95rem; margin: .6rem 0 .3rem; }
+.vc-mic { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.vc-meter { flex: 1 1 100px; height: 10px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
+.vc-meter > div { height: 100%; width: 0; background: var(--gold); transition: width .05s linear; }
+.vc-file { font-size: .85rem; color: var(--muted); }
+.vc-chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+.vc-chips .chip { border-radius: 999px; padding: .4rem .8rem; min-height: 40px; }
+.vc-chips .chip.on, .vc-voices .voice.on, .vc-blocks .blk.on, .vc-actions button.on { background: var(--gold); color: #17121f; border-color: var(--gold); font-weight: 700; }
+.vc-voices { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .4rem; }
+.vc-voices .voice { text-align: left; padding: .7rem; min-height: 44px; }
+.vc-chain { margin: 0; color: var(--muted); font-size: .9rem; }
+.vc-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.vc-actions button { min-height: 44px; }
+.vc-audio { width: 100%; }
+.vc-edit .vc-blocks { list-style: none; margin: 0 0 .5rem; padding: 0; display: flex; flex-wrap: wrap; gap: .4rem; }
+.vc-edit .blk { min-height: 40px; padding: .4rem .7rem; }
+.vc-edit-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.vc-slider { display: grid; gap: .2rem; margin: .5rem 0; }
+.vc-slider input[type=range] { width: 100%; }
+.vc-save { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .6rem; }
+.vc-save input { flex: 1 1 140px; min-height: 44px; }
+.vc-takes { list-style: none; padding: 0; margin: 0; display: grid; gap: .8rem; }
+.vc-takes audio { width: 100%; }
+.btnlink { display: inline-block; padding: .5rem .9rem; border: 1px solid var(--line); border-radius: 10px; color: var(--text); text-decoration: none; }

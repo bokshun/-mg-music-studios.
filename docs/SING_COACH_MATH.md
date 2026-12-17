@@ -37,3 +37,21 @@ Milestone 2: build the note list from a vocal stem or file. Milestone 3: the liv
 Checks: pretend melody gives C4, E4, G4, D4 with one breath mark and range C4 to G4; silence and tiny clips are handled; in headless Chrome a pretend vocal file loads and draws, a steady tone is flagged as "only a little singing". `npm test` 101 pass. Not checked: a real split vocal from a real song.
 
 Stacked on the scoring maths PR (base `feature/sing-coach-math`).
+
+---
+
+# Milestone 3: live colours while you sing
+
+`src/lib/coachLive.js` (pure: `liveFrame`, `displayMidi`, `buildSingerTrack`, `phrasesFromBreaths`, `coachReport`) and the live **Sing Coach** screen.
+
+- Load the original vocal, and optionally the music without the singer (plays while you sing). Optional "Hear the original singer too".
+- Headphones on, press Start. The mic is read 20 times a second. The screen shows green (on the note), yellow (a little off), red (way off), "Your turn", or "Rest", and draws your voice as coloured dots over the singer's notes. Whole octaves are forgiven.
+- At the end: stars for the song, and for each phrase (a phrase ends where the original singer breathes) stars plus up to two plain tips.
+- "Delay adjust" (default 100 ms) so a slow phone or Bluetooth headphones are not blamed on the singer. A proper calibration step is later.
+- Everything runs on the device; nothing is uploaded.
+
+Checks: pure maths tests with pretend singers (`tests/coachLive.test.js`); headless Chrome with a fake microphone singing a steady C4: green on the C4 note, red on the others, results with stars and tips, early Stop works, no console errors. `npm test` 107 pass.
+
+Not checked: a real voice, a real song, a phone, Bluetooth delay. Cutoffs are first guesses.
+
+Stacked on the singer's-notes PR (base `feature/sing-coach-target`).

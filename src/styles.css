@@ -146,3 +146,13 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .collabs textarea.lyrics { width: 100%; box-sizing: border-box; padding: .75rem; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; line-height: 1.5; }
 .collabs input[type=text] { padding: .5rem; border-radius: 8px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; width: 100%; max-width: 22rem; box-sizing: border-box; }
 .collabs .filebtn { cursor: pointer; padding: .55rem .9rem; border-radius: 8px; border: 1px solid var(--line); }
+
+/* Vocal Room tools */
+.vtools summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+.vtools h3 { font-size: .95rem; margin: 1rem 0 .3rem; }
+.vtools .vt-row { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .5rem 0; }
+.vtools .vt-row button { min-height: 44px; }
+.vtools .vt-row button.on { background: var(--gold); color: #17121f; border-color: var(--gold); font-weight: 700; }
+.vtools .vt-canvas { width: 100%; height: 120px; background: var(--panel2); border-radius: 8px; display: block; margin: .5rem 0; }
+.vtools .vt-vol { display: flex; gap: .6rem; align-items: center; }
+.vtools .vt-vol input { flex: 1; }

@@ -24,7 +24,7 @@ function drawRoll(c, target, trace, t) {
 // Sing Coach: load the original singer's vocal (and the music without the singer), sing along in headphones,
 // and see green, yellow or red on every note live. Stars and tips for each phrase at the end.
 // Everything runs on this device; nothing is uploaded.
-export default function CoachRoom({ onBack, onSendToMix }) {
+export default function CoachRoom({ onBack, onSendToMix, incoming = null }) {
   const canvasRef = useRef(null); const ctxRef = useRef(null); const run = useRef(null);
   const [vocalName, setVocalName] = useState(''); const [target, setTarget] = useState(null);
   const [buffers, setBuffers] = useState({ vocal: null, music: null }); const [musicName, setMusicName] = useState('');
@@ -36,6 +36,22 @@ export default function CoachRoom({ onBack, onSendToMix }) {
 
   const ctx = () => (ctxRef.current ??= new (window.AudioContext || window.webkitAudioContext)());
   useEffect(() => () => { stopRun(false); ctxRef.current?.close?.(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A song split in the Mixing Room arrives here with its voice and its music already separated (44.1 kHz stereo).
+  useEffect(() => {
+    if (!incoming?.vocals) return undefined;
+    let live = true; setBusy('Reading the singer…'); setVocalName(`${incoming.name || 'Your song'} (voice)`); setMusicName(`${incoming.name || 'Your song'} (music)`);
+    const toBuffer = (s) => { const b = ctx().createBuffer(2, s.left.length, 44100); b.copyToChannel(s.left, 0); b.copyToChannel(s.right, 1); return b; };
+    setTimeout(() => {
+      if (!live) return;
+      try {
+        const vocal = toBuffer(incoming.vocals); const music = incoming.instrumental ? toBuffer(incoming.instrumental) : null;
+        setTarget(buildTarget(mono(vocal), vocal.sampleRate)); setBuffers({ vocal, music });
+      } catch (err) { setError(err?.message || 'Could not read the split song.'); }
+      setBusy('');
+    }, 30);
+    return () => { live = false; };
+  }, [incoming]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function decode(file) { return ctx().decodeAudioData(await file.arrayBuffer()); }
   const mono = (b) => { const out = new Float32Array(b.length); for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < out.length; i++) out[i] += d[i] / b.numberOfChannels; } return out; };
@@ -127,6 +143,7 @@ export default function CoachRoom({ onBack, onSendToMix }) {
   return (
     <div className="coachroom">
       <header className="vc-top"><button onClick={() => { stopRun(false); onBack(); }}>← Back</button><h1>🏆 Sing Coach (early)</h1></header>
+      <p className="coachtip" role="note">🎧 Please use corded earphones, not Bluetooth. Bluetooth adds delay, so your singing looks late and your recording will not line up with the music.</p>
       <p className="muted">Load the original singer's voice on its own (the vocal from Split a song) and, if you have it, the music without the singer. Put on headphones, press Start and sing. Everything stays on this device.</p>
       <section className="card">
         <label className="vc-file">Original vocal <input type="file" accept="audio/*" onChange={pickVocal} aria-label="Choose the original vocal" disabled={singing} /></label>
@@ -168,7 +185,7 @@ export default function CoachRoom({ onBack, onSendToMix }) {
               )}
               <details><summary>Delay adjust</summary>
                 <label className="vc-slider"><span>Device delay: <strong>{latencyMs} ms</strong></span><input type="range" min="0" max="500" step="10" value={latencyMs} aria-label="Device delay" onChange={(e) => setLatencyMs(Number(e.target.value))} /></label>
-                <p className="muted">Phones and Bluetooth headphones add delay. If the coach says you are always late or early, nudge this.</p>
+                <p className="muted">Bluetooth headphones add delay, so corded earphones are best. If the coach says you are always late or early, nudge this.</p>
               </details>
             </>
           )}

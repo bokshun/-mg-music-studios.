@@ -12,7 +12,7 @@ function download(blob, name) {
 
 // Split a song into its voice and its music, on this device. `decode(file)` and `onAdd(list)` come from
 // the Mixing Room, so this card never touches the audio the mixer already has.
-export default function SplitSong({ decode, onAdd }) {
+export default function SplitSong({ decode, onAdd, onCoach }) {
   const [song, setSong] = useState(null); // { name, buffer, duration }
   const [phase, setPhase] = useState('idle'); // idle | working | done
   const [status, setStatus] = useState('');
@@ -65,6 +65,11 @@ export default function SplitSong({ decode, onAdd }) {
     setAdded(true);
   }
 
+  // Hand the voice and the music straight to the Sing Coach (nothing is saved or uploaded).
+  function sendToCoach() {
+    onCoach({ name: song.name, vocals: { left: result.vocals.left, right: result.vocals.right }, instrumental: { left: result.instrumental.left, right: result.instrumental.right } });
+  }
+
   function save(which) {
     const names = stemNames(song.name);
     const s = result[which];
@@ -105,6 +110,7 @@ export default function SplitSong({ decode, onAdd }) {
           {result.lowered && <p className="muted">One of them was a little loud, so its level was lowered slightly to avoid distortion.</p>}
           <div className="row">
             <button className="primary" onClick={addToMix} disabled={added}>{added ? 'Added to the mix below' : 'Add both to the mix'}</button>
+            {onCoach && <button className="primary" onClick={sendToCoach}>🏆 Sing along with the coach</button>}
             <button className="ghost" onClick={() => save('instrumental')}>Save music as WAV</button>
             <button className="ghost" onClick={() => save('vocals')}>Save voice as WAV</button>
           </div>

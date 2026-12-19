@@ -27,7 +27,7 @@ function Artwork({ asset }) {
   return src ? <img className="art" src={src} alt={asset.file_name} /> : <div className="art placeholder" role="status" aria-label={error || "Loading artwork"}>{error && <span className="muted">Artwork unavailable</span>}</div>;
 }
 
-export default function Lobby({ mock = false, projects: mockProjects, email, onSignOut, onOpenVocal, onOpenMixing, onOpenCreate, onOpenCollabs, onOpenTune, onOpenVoices onOpenMaster }) {
+export default function Lobby({ mock = false, projects: mockProjects, email, onSignOut, onOpenVocal, onOpenMixing, onOpenCreate, onOpenCollabs, onOpenTune, onOpenVoices, onOpenMaster }) {
   const [projects, setProjects] = useState(mock ? mockProjects : null);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);

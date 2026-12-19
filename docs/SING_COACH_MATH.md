@@ -55,3 +55,18 @@ Checks: pure maths tests with pretend singers (`tests/coachLive.test.js`); headl
 Not checked: a real voice, a real song, a phone, Bluetooth delay. Cutoffs are first guesses.
 
 Stacked on the singer's-notes PR (base `feature/sing-coach-target`).
+
+---
+
+# Milestone 4: words, your voice recorded alone, and the hand-off to the Mixing Room
+
+- **Words (optional):** paste the lyrics (or timed LRC lyrics). The current line lights up as the song plays and the next line shows below. Plain lyrics are matched to the phrases when the counts agree, otherwise spread along the stretch where the original singer sings (`placeLyrics`).
+- **Only your voice is recorded** while the song plays in your headphones. After the song you get a player, **Save WAV**, and **Send to Mixing Room**.
+- **Send to Mixing Room** sends your take and, if loaded, the music-only version as two tracks, both at 44.1 kHz stereo and trimmed so they line up (`coachTake.js`, `takeTrimSeconds`). The Delay adjust setting is used for the trim, so if the take sounds early or late there, change it and sing again.
+- The "Hear the original singer too" guide option was already in the live screen.
+
+Checks: `npm test` 109 pass. Headless Chrome with a fake microphone: lyrics lit up line by line, a 6.65 s voice-only take came back, results shown, and "My vocal take" plus the music arrived as tracks in the Mixing Room, no console errors.
+
+Not checked: a real voice or song, phones, Bluetooth delay, and whether the take lines up sample-for-sample with the music on real devices (the delay setting exists for that). Real song lyrics are never stored in the repo.
+
+Stacked on the live-colours PR (base `feature/sing-coach-live`).

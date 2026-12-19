@@ -40,7 +40,7 @@ function Studio() {
   if (room === 'tunefile' && (mock || session)) return <TuneFile onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'create' && (mock || session)) return <CreateStudio onBack={() => setRoom('lobby')} />;
   if (room === 'master' && (mock || session)) return <MasterRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
-  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => setRoom('lobby')} />;
+  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'collab-beat' && (mock || session)) return <CreateRoom onBack={() => setRoom('collabs')} initial={collabBeat} onUseBeat={(b) => { setCollabBeat(b); setRoom('collabs'); }} />;
   if (room === 'collabs' && (mock || session)) return (
     <CollabsRoom

@@ -10,6 +10,7 @@ import CountIn from './CountIn.jsx';
 import WarmUp from './WarmUp.jsx';
 import TakeCompare from './TakeCompare.jsx';
 import VocalRack from './VocalRack.jsx';
+import VocalTools from './VocalTools.jsx';
 
 const GROUPS = [
   { title: 'Input', keys: ['inputGainDb', 'lowCutHz'] },
@@ -330,6 +331,7 @@ export default function VocalRoom({ onBack }) {
       </section>
 
       <VocalRack getEngine={getEngine} live={state === 'live'} />
+      <VocalTools getEngine={getEngine} live={state === 'live'} />
 
       <section className="card fx" aria-label="Pitch correction">
         <h2>Pitch correction</h2>

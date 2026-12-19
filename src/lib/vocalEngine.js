@@ -9,6 +9,8 @@
 //                                                         \-> monitor gain -> speakers (off by default)
 // A second recorder captures the raw, unprocessed mic stream (the "original" take) for later coaching.
 
+import { makeVocalRack } from './vocalRackChain.js';
+import { anyOn, normalizeRack } from './vocalRack.js';
 import { FX_DEFAULTS, encodeWav, normalizeSettings, compressorParams, makeImpulseResponse, dbToGain, peakDb, pickRecorderMime } from './fxMath.js';
 
 const SMOOTH = 0.02; // seconds of smoothing on parameter changes, to avoid clicks
@@ -35,6 +37,8 @@ export class VocalEngine {
     this.mediaDevices = mediaDevices ?? globalThis.navigator?.mediaDevices;
     this.MediaRecorderCtor = MediaRecorderCtor ?? globalThis.MediaRecorder;
     this.settings = normalizeSettings(FX_DEFAULTS);
+    this.rackConfig = normalizeRack();
+    this.rack = null;
     this.ctx = null;
     this.stream = null;
     this.nodes = null;
@@ -109,6 +113,7 @@ export class VocalEngine {
     this.nodes = n;
     this._meterBuf = new Float32Array(n.analyser.fftSize);
     this.setSettings(this.settings);
+    this.setRack(this.rackConfig);
   }
 
   setSettings(partial) {
@@ -137,6 +142,18 @@ export class VocalEngine {
       this._reverbSeconds = s.reverbSeconds;
     }
     return this.settings;
+  }
+
+  // "More effects" rack (chorus, flanger, vibrato...). Nothing is built until the first effect is switched on.
+  setRack(config) {
+    this.rackConfig = normalizeRack(config);
+    const n = this.nodes; if (!n) return this.rackConfig;
+    if (!this.rack && anyOn(this.rackConfig)) {
+      this.rack = makeVocalRack(this.ctx);
+      n.comp.disconnect(n.dry); n.comp.connect(this.rack.input); this.rack.output.connect(n.dry);
+    }
+    this.rack?.apply(this.rackConfig);
+    return this.rackConfig;
   }
 
   setMonitoring(on) {
@@ -190,6 +207,7 @@ export class VocalEngine {
     this.stream?.getTracks().forEach((t) => t.stop());
     this.stream = null;
     if (this.ctx) await this.ctx.close();
+    this.rack?.dispose(); this.rack = null;
     this.ctx = null; this.nodes = null; this._reverbSeconds = null;
   }
 }

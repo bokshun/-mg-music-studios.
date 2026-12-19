@@ -81,13 +81,30 @@ export function degreeFrequency(keyIndex, degree, octave) {
 }
 
 // Everything that should sound on a given step.
+// Echo and reverb. Amounts run from 0 (none) to 1 (a lot). The echo repeats every dotted eighth note (3 steps).
+export function clampFx(v) { const n = Number(v); return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0; }
+export function echoSeconds(bpm) { return Math.min(1.9, 3 * stepSeconds(bpm)); }
+export function echoSendGain(v) { return clampFx(v) * 0.7; }
+export function reverbSendGain(v) { return clampFx(v) * 1.2; }
+
+// Drum kits: which sound each drum row uses. A row not listed keeps the classic sound.
+export const DRUM_KITS = {
+  '808': { kick: 'kick808' },
+  latin: { kick: 'congaLow', snare: 'congaHigh', hat: 'shaker', clap: 'cowbell' },
+  dry: { snare: 'rim', hat: 'shaker' },
+};
+export function drumVoice(kit, rowId) {
+  return (DRUM_KITS[kit] || {})[rowId];
+}
+
 export function eventsAt(beat, step, { keyIndex = 0, mutes = {} } = {}) {
   const out = [];
+  const v = beat.voices || {}; // optional sound choices per part, e.g. { drums: '808', bass: 'bass808', keys: 'pluck' }
   for (const { id } of DRUM_ROWS) {
-    if (!mutes.drums && beat.drums[id][step]) out.push({ kind: id });
+    if (!mutes.drums && beat.drums[id][step]) out.push({ kind: id, voice: drumVoice(v.drums, id) });
   }
-  if (!mutes.bass && beat.bass[step] !== null) out.push({ kind: 'bass', freq: degreeFrequency(keyIndex, beat.bass[step], 2) });
-  if (!mutes.keys && beat.keys[step] !== null) out.push({ kind: 'keys', freq: degreeFrequency(keyIndex, beat.keys[step], 4) });
+  if (!mutes.bass && beat.bass[step] !== null) out.push({ kind: 'bass', voice: v.bass, freq: degreeFrequency(keyIndex, beat.bass[step], 2) });
+  if (!mutes.keys && beat.keys[step] !== null) out.push({ kind: 'keys', voice: v.keys, freq: degreeFrequency(keyIndex, beat.keys[step], 4) });
   return out;
 }
 

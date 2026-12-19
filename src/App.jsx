@@ -6,6 +6,7 @@ import Lobby from './components/Lobby.jsx';
 import VocalRoom from './components/VocalRoom.jsx';
 import MixingRoom from './components/MixingRoom.jsx';
 import CreateRoom from './components/CreateRoom.jsx';
+import CreateStudio from './components/CreateStudio.jsx';
 import CollabsRoom from './components/CollabsRoom.jsx';
 import TuneFile from './components/TuneFile.jsx';
 import VoiceChanger from './components/VoiceChanger.jsx';
@@ -36,6 +37,7 @@ function Studio() {
   if (room === 'voices' && (mock || session)) return <VoiceChanger onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'create' && (mock || session)) return <CreateRoom onBack={() => setRoom('lobby')} />;
   if (room === 'tunefile' && (mock || session)) return <TuneFile onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
+  if (room === 'create' && (mock || session)) return <CreateStudio onBack={() => setRoom('lobby')} />;
   if (room === 'collab-beat' && (mock || session)) return <CreateRoom onBack={() => setRoom('collabs')} initial={collabBeat} onUseBeat={(b) => { setCollabBeat(b); setRoom('collabs'); }} />;
   if (room === 'collabs' && (mock || session)) return (
     <CollabsRoom

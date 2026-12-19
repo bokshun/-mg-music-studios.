@@ -229,3 +229,9 @@ button.tapbtn { flex: 1; min-height: 3.2rem; font-size: 1.1rem; }
 .loops details.mastering { margin-top: .6rem; }
 .loops details.mastering summary { cursor: pointer; color: var(--muted); font-size: .9rem; padding: .3rem 0; }
 .loops .fx select { width: 100%; }
+/* Sing Coach */
+.coachroom { max-width: 640px; margin: 0 auto; padding: 1rem; display: grid; gap: .8rem; }
+.coachroom h1 { font-size: 1.25rem; margin: 0; }
+.coachroom h2 { font-size: 1.05rem; margin: 0 0 .5rem; word-break: break-word; }
+.coachstats { list-style: none; padding: 0; margin: .5rem 0; display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; }
+.coachroom .vt-canvas { width: 100%; height: 160px; background: var(--panel2); border-radius: 8px; display: block; margin: .5rem 0; }

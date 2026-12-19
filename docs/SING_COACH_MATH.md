@@ -23,3 +23,17 @@ Real voices and real song stems. The thresholds (50 and 120 cents, the 0.15 s la
 
 ## Next
 Milestone 2: build the note list from a vocal stem or file. Milestone 3: the live colour ribbon.
+
+---
+
+# Milestone 2: the singer's notes from a vocal file
+
+`src/lib/coachTarget.js` (`buildTarget`, `targetQuality`, `checkTargetLength`) and an early **Sing Coach** screen (`CoachRoom.jsx`, Lobby button "🏆 Sing Coach (early)").
+
+- Load the original singer's voice on its own (the vocal stem from Split a song, or any vocal file, up to 8 minutes). The file stays on the device.
+- It shows the notes found, places to breathe, range, length and a piano-roll picture, plus a plain-words quality message: none found, only a little, "very busy" (probably music bleed or heavy effects), or looks good.
+- No singing or scoring yet. Live colours come next.
+
+Checks: pretend melody gives C4, E4, G4, D4 with one breath mark and range C4 to G4; silence and tiny clips are handled; in headless Chrome a pretend vocal file loads and draws, a steady tone is flagged as "only a little singing". `npm test` 101 pass. Not checked: a real split vocal from a real song.
+
+Stacked on the scoring maths PR (base `feature/sing-coach-math`).

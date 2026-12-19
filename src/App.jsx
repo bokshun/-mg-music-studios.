@@ -20,6 +20,7 @@ function Studio() {
   const [room, setRoom] = useState('lobby');
   const [collabBeat, setCollabBeat] = useState(null); // the beat chosen for the song in the Collabs Room
   const [mixIncoming, setMixIncoming] = useState(null); // tracks sent to the Mixing Room
+  const [coachIncoming, setCoachIncoming] = useState(null); // a split song sent to the Sing Coach
   const [ready, setReady] = useState(mock || !hasSupabaseConfig);
 
   useEffect(() => {
@@ -35,12 +36,12 @@ function Studio() {
 
   if (!ready) return <div className="center muted">Opening the studio…</div>;
   if (room === 'vocal' && (mock || session)) return <VocalRoom onBack={() => setRoom('lobby')} />;
-  if (room === 'mixing' && (mock || session)) return <MixingRoom onBack={() => { setMixIncoming(null); setRoom('lobby'); }} incoming={mixIncoming} />;
+  if (room === 'mixing' && (mock || session)) return <MixingRoom onBack={() => { setMixIncoming(null); setRoom('lobby'); }} incoming={mixIncoming} onOpenCoach={(stems) => { setCoachIncoming(stems); setRoom('coach'); }} />;
   if (room === 'voices' && (mock || session)) return <VoiceChanger onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'tunefile' && (mock || session)) return <TuneFile onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'create' && (mock || session)) return <CreateStudio onBack={() => setRoom('lobby')} />;
   if (room === 'master' && (mock || session)) return <MasterRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
-  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
+  if (room === 'coach' && (mock || session)) return <CoachRoom onBack={() => { setCoachIncoming(null); setRoom('lobby'); }} incoming={coachIncoming} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'collab-beat' && (mock || session)) return <CreateRoom onBack={() => setRoom('collabs')} initial={collabBeat} onUseBeat={(b) => { setCollabBeat(b); setRoom('collabs'); }} />;
   if (room === 'collabs' && (mock || session)) return (
     <CollabsRoom

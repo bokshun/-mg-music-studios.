@@ -27,7 +27,7 @@ function Artwork({ asset }) {
   return src ? <img className="art" src={src} alt={asset.file_name} /> : <div className="art placeholder" role="status" aria-label={error || "Loading artwork"}>{error && <span className="muted">Artwork unavailable</span>}</div>;
 }
 
-export default function Lobby({ mock = false, projects: mockProjects, email, onSignOut, onOpenVocal, onOpenMixing, onOpenCreate, onOpenCollabs, onOpenTune }) {
+export default function Lobby({ mock = false, projects: mockProjects, email, onSignOut, onOpenVocal, onOpenMixing, onOpenCreate, onOpenCollabs, onOpenTune, onOpenVoices }) {
   const [projects, setProjects] = useState(mock ? mockProjects : null);
   const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
@@ -56,6 +56,7 @@ export default function Lobby({ mock = false, projects: mockProjects, email, onS
           {onOpenCreate && <button className="primary" onClick={onOpenCreate}>🥁 Create Music</button>}
           {onOpenCollabs && <button className="primary" onClick={onOpenCollabs}>🤝 Collabs Room</button>}
           {onOpenTune && <button className="primary" onClick={onOpenTune}>🎯 Tune a vocal</button>}
+          {onOpenVoices && <button className="primary" onClick={onOpenVoices}>🎙 Voice Changer</button>}
           {mock && <span className="badge">Demo data</span>}
           <span className="muted">{email}</span>
           {onSignOut && <button className="ghost" onClick={onSignOut}>Sign out</button>}

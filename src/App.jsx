@@ -10,6 +10,7 @@ import CreateStudio from './components/CreateStudio.jsx';
 import CollabsRoom from './components/CollabsRoom.jsx';
 import TuneFile from './components/TuneFile.jsx';
 import VoiceChanger from './components/VoiceChanger.jsx';
+import MasterRoom from './components/MasterRoom.jsx';
 
 function Studio() {
   const mock = forceMock;
@@ -38,6 +39,7 @@ function Studio() {
   if (room === 'create' && (mock || session)) return <CreateRoom onBack={() => setRoom('lobby')} />;
   if (room === 'tunefile' && (mock || session)) return <TuneFile onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'create' && (mock || session)) return <CreateStudio onBack={() => setRoom('lobby')} />;
+  if (room === 'master' && (mock || session)) return <MasterRoom onBack={() => setRoom('lobby')} onSendToMix={(tracks) => { setMixIncoming(tracks); setRoom('mixing'); }} />;
   if (room === 'collab-beat' && (mock || session)) return <CreateRoom onBack={() => setRoom('collabs')} initial={collabBeat} onUseBeat={(b) => { setCollabBeat(b); setRoom('collabs'); }} />;
   if (room === 'collabs' && (mock || session)) return (
     <CollabsRoom
@@ -49,7 +51,7 @@ function Studio() {
       onOpenVocal={() => setRoom('vocal')}
     />
   );
-  if (mock) return <Lobby mock projects={mockProjects} onSignOut={null} email="demo" onOpenVocal={() => setRoom('vocal')} onOpenMixing={() => setRoom('mixing')} onOpenCreate={() => setRoom('create')} onOpenCollabs={() => setRoom('collabs')} onOpenTune={() => setRoom('tunefile')} onOpenVoices={() => setRoom('voices')} />;
+  if (mock) return <Lobby mock projects={mockProjects} onSignOut={null} email="demo" onOpenVocal={() => setRoom('vocal')} onOpenMixing={() => setRoom('mixing')} onOpenCreate={() => setRoom('create')} onOpenCollabs={() => setRoom('collabs')} onOpenTune={() onOpenMaster={() => setRoom('tunefile')} onOpenVoices={() => setRoom('voices')} setRoom('master')} />;
   if (!hasSupabaseConfig) return <div className="center"><div className="card signin"><h1>Studio configuration needed</h1><p className="error" role="alert">Supabase URL or public publishable key is missing. Set both VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to access your real projects.</p><p className="muted">Demo mode is available only with ?mock=1.</p></div></div>;
   if (authError) return <div className="center"><p className="error" role="alert">{authError}</p></div>;
   if (!session) return <SignIn />;
@@ -63,6 +65,7 @@ function Studio() {
       onOpenCollabs={() => setRoom('collabs')}
       onOpenTune={() => setRoom('tunefile')}
       onOpenVoices={() => setRoom('voices')}
+      onOpenMaster={() => setRoom('master')}
     />
   );
 }

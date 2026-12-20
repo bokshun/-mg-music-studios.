@@ -79,3 +79,10 @@ test('every starter beat has sound and a legal tempo', () => {
     assert.equal(b.format, 1);
   }
 });
+
+import { clampFx, echoSeconds, echoSendGain, reverbSendGain } from '../src/lib/beatMath.js';
+test('echo and reverb amounts are kept between 0 and 1 and the echo follows the tempo', () => {
+  assert.equal(clampFx(-2), 0); assert.equal(clampFx(5), 1); assert.equal(clampFx('abc'), 0); assert.equal(clampFx(0.4), 0.4);
+  assert.equal(echoSendGain(0), 0); assert.ok(echoSendGain(1) > 0); assert.ok(reverbSendGain(1) > reverbSendGain(0.5));
+  assert.ok(echoSeconds(60) <= 1.9); assert.ok(echoSeconds(180) < echoSeconds(90)); // faster tempo, shorter echo
+});
